@@ -6,7 +6,7 @@
 //  - other sites (online play's server, anything else): left alone
 //  - api/ (v16.0, Build my car): network only, except finished cars (api/car/geo), kept in 'm67cars-1'
 //  - a new build = a new sw.js = a new cache; the previous one is kept (for a page still running it), older ones deleted
-const BUILD = '284dbb45e2-43ac31d3';
+const BUILD = '4e86dcf7b0-37fcc91f';
 const CACHE = 'm67-' + BUILD;
 const CARS = 'm67cars-1'; // (players' own cars: not tied to a build, so a new version of the game keeps them)
 const PRECACHE = [
@@ -134,7 +134,7 @@ const PRECACHE = [
  "assets/rival.json?v=48ef2743",
  "assets/three.module.min.js?v=1a86fc41",
  "favicon.png",
- "game.js?v=284dbb45e2",
+ "game.js?v=4e86dcf7b0",
  "icon-192.png",
  "icon-512.png",
  "icon-maskable-512.png",
@@ -157,11 +157,9 @@ const PRECACHE = [
  "sfx/gulls.mp3?h=84d2f1b4",
  "sfx/horn.mp3?h=018d5dc5",
  "sfx/land.mp3?h=055c0745",
- "sfx/music_race.mp3?h=bb7efd07",
- "sfx/music_s1.mp3?h=a0c27b35",
- "sfx/music_s2.mp3?h=8c649bf9",
- "sfx/music_s3.mp3?h=4ee62679",
- "sfx/music_title.mp3?h=61d8899b",
+ "sfx/music_cruise.mp3?h=212c13cb",
+ "sfx/music_drive.mp3?h=7d96a0ae",
+ "sfx/music_redline.mp3?h=b7f1de9f",
  "sfx/nos_ignite.mp3?h=5b6a39c8",
  "sfx/nos_loop.mp3?h=137b0ce7",
  "sfx/orb_hum.mp3?h=ba618a69",
@@ -192,7 +190,7 @@ const CORE = [
  "assets/basis/basis_transcoder.wasm",
  "assets/three.module.min.js?v=1a86fc41",
  "favicon.png",
- "game.js?v=284dbb45e2",
+ "game.js?v=4e86dcf7b0",
  "icon-192.png",
  "icon-512.png",
  "icon-maskable-512.png",
