@@ -6,7 +6,7 @@
 //  - other sites (online play's server, anything else): left alone
 //  - api/ (v16.0, Build my car): network only, except finished cars (api/car/geo), kept in 'm67cars-1'
 //  - a new build = a new sw.js = a new cache; the previous one is kept (for a page still running it), older ones deleted
-const BUILD = '1ac26da2b7-3c2cbe36';
+const BUILD = 'b2d7c67793-10507179';
 const CACHE = 'm67-' + BUILD;
 const CARS = 'm67cars-1'; // (players' own cars: not tied to a build, so a new version of the game keeps them)
 const PRECACHE = [
@@ -134,7 +134,7 @@ const PRECACHE = [
  "assets/rival.json?v=48ef2743",
  "assets/three.module.min.js?v=1a86fc41",
  "favicon.png",
- "game.js?v=1ac26da2b7",
+ "game.js?v=b2d7c67793",
  "icon-192.png",
  "icon-512.png",
  "icon-maskable-512.png",
@@ -146,15 +146,13 @@ const PRECACHE = [
  "sfx/cheer.mp3?h=6d3b134d",
  "sfx/crash_heavy.mp3?h=a0e1994c",
  "sfx/crash_light.mp3?h=7c5949e7",
- "sfx/engine_cabin.mp3?h=bcd65f59",
  "sfx/engine_high_off.mp3?h=f708b872",
- "sfx/engine_high_on.mp3?h=a5f37291",
- "sfx/engine_idle.mp3?h=6abeee2b",
- "sfx/engine_low_off.mp3?h=621fb041",
- "sfx/engine_low_on.mp3?h=81cecdbe",
- "sfx/engine_mid_off.mp3?h=1d8499fa",
+ "sfx/engine_high_on.mp3?h=262e58b7",
+ "sfx/engine_idle.mp3?h=bebc6c11",
+ "sfx/engine_low_on.mp3?h=13f8f31c",
+ "sfx/engine_mid_off.mp3?h=54ea3aa2",
  "sfx/engine_mid_on.mp3?h=ccc050ad",
- "sfx/engine_top_on.mp3?h=e3a4095a",
+ "sfx/engine_top_on.mp3?h=070a7f9d",
  "sfx/gravel.mp3?h=b33becd9",
  "sfx/gulls.mp3?h=84d2f1b4",
  "sfx/horn.mp3?h=018d5dc5",
@@ -192,7 +190,7 @@ const CORE = [
  "assets/basis/basis_transcoder.wasm",
  "assets/three.module.min.js?v=1a86fc41",
  "favicon.png",
- "game.js?v=1ac26da2b7",
+ "game.js?v=b2d7c67793",
  "icon-192.png",
  "icon-512.png",
  "icon-maskable-512.png",
