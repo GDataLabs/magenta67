@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#211337">
+  <meta name="robots" content="noindex">
+  <title>Magenta '67 · Sunset Coast</title>
+  <meta name="description" content="Drive the island in a magenta '67 fastback. Explore solo or race with friends in Sunset Coast.">
+  <meta property="og:title" content="Magenta '67 · Sunset Coast">
+  <meta property="og:description" content="Explore the island or race with friends in a magenta '67 fastback.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://magenta67.g-datalabs.com/coast/">
+  <meta property="og:image" content="https://magenta67.g-datalabs.com/coast/bayview.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <base href="../">
+  <link rel="icon" href="favicon.png">
+  <link rel="preload" href="coast/bayview.webp" as="image">
+  <link rel="preload" as="image" href="coast/cirrus.webp">
+  <link rel="stylesheet" href="coast/coast.css">
+  <script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"./assets/three.module.min.js?v=1a86fc41"}}</script>
+</head>
+<body>
+  <div id="loading">
+    <div class="art" aria-hidden="true"><i></i><i></i><i></i></div>
+    <header>
+      <div class="studio">
+        <svg viewBox="0 0 76 32" aria-hidden="true">
+          <path d="M1 7h21l-2 4H5zm7 7h12v4h-8zm7 7h6l3 5h-4zM75 7H54l2 4h15zm-7 7H56v4h8zm-7 7h-6l-3 5h4z"/>
+          <path fill="#ffcb66" d="M23 16a15 15 0 1 1 30 0z"/>
+          <path fill="#ff855b" d="M23 18h30l-1 3H24z"/>
+          <path fill="#ff537a" d="M25 23h26l-3 3H28z"/>
+          <path fill="#ff3582" d="M29 28h18q-9 6-18 0"/>
+        </svg>
+        G-Data Labs
+      </div>
+      <div class="utilities">
+        <button type="button" id="sound" aria-label="Mute sound" title="Mute sound" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M15.5 8.6a5 5 0 0 1 0 6.8M18.3 5.7a9 9 0 0 1 0 12.6"/><path class="silent" d="m16 10 5 5m-5 0 5-5"/></svg>
+        </button>
+        <button type="button" id="expand" aria-label="Full screen" title="Full screen">
+          <svg viewBox="0 0 24 24"><path class="enter" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="leave" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>
+        </button>
+      </div>
+    </header>
+    <h1><img src="coast/wordmark.svg" alt="Magenta '67"></h1>
+    <div class="ignition">
+      <div class="progress" role="status">
+        <p><span id="ld-t">Building the island</span><span class="ld-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
+        <div class="bar"><i></i></div>
+      </div>
+      <button class="ld-go" id="ld-go" type="button" hidden>Start driving</button>
+      <div class="hint">Or press any key</div>
+    </div>
+    <template id="start-label">Start driving<svg viewBox="0 0 42 24" aria-hidden="true"><path d="M0 1h8l9 11-9 11H0l9-11z" opacity=".4"/><path d="M12 1h8l9 11-9 11h-8l9-11z" opacity=".7"/><path d="M24 1h8l9 11-9 11h-8l9-11z"/></svg></template>
+  </div>
+  <script type="module" src="coast/preview.js?v=4"></script>
+</body>
+</html>

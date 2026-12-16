@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 780 322">
+  <title>Magenta '67</title>
+  <defs>
+    <linearGradient id="enamel" x2="0" y2="1">
+      <stop stop-color="#fffef1"/><stop offset=".58" stop-color="#fff6d9"/><stop offset="1" stop-color="#ffdcaa"/>
+    </linearGradient>
+    <linearGradient id="paint" x2="0" y2="1">
+      <stop stop-color="#ff7e87"/><stop offset=".55" stop-color="#ff2876"/><stop offset="1" stop-color="#f8006c"/>
+    </linearGradient>
+    <g id="name" fill-rule="evenodd">
+      <path d="M0 110V0h44l17 53L79 0h43v110H88V51L68 110H51L32 51v59Z"/>
+      <path id="a" d="M124 110 151 0h60l27 110h-38l-4-20h-32l-4 20Zm46-46h21l-10-46Z"/>
+      <path d="M256 0h83v26h-61l-4 4v51l4 4h26V68h-19V46h55v64h-85l-17-17V18Z"/>
+      <path d="M347 0h90v26h-54v15h48v25h-48v18h54v26h-90Z"/>
+      <path d="M443 110V0h38l31 55V0h34v110h-37l-32-56v56Z"/>
+      <path d="M551 0h98l-6 28h-26v82h-37V28h-29Z"/>
+      <use xlink:href="#a" x="502"/>
+    </g>
+    <path id="year" fill-rule="evenodd" d="M0 0h38v26L18 51H2l11-23H0ZM65 0h90v32H94l-7 6v13h53l17 17v51l-19 17H64l-20-17V22ZM87 80v22l5 5h20l4-4V84l-4-4Zm77-80h117v30l-50 106h-50l56-103h-73Z"/>
+  </defs>
+  <g transform="translate(44 24) skewX(-14)" stroke-linejoin="round">
+    <use xlink:href="#name" transform="translate(-3 12)" stroke="#221233" stroke-width="16" fill="#221233"/>
+    <use xlink:href="#name" transform="translate(-1 6)" stroke="#221233" stroke-width="13" fill="#b43259"/>
+    <use xlink:href="#name" stroke="#221233" stroke-width="7" fill="url(#enamel)" paint-order="stroke"/>
+    <g transform="translate(52 137)">
+      <path fill="#221233" d="M0 12h413v91H94L6 89h40L0 75h46L0 57h52L0 35h72Z"/>
+      <path fill="#ffcc61" d="M-17 10h446v21H26Z"/>
+      <path fill="#ff7956" d="M10 40h403v21H52Z"/>
+      <path fill="#ff2677" d="M47 70h358v21H94Z"/>
+    </g>
+    <g transform="translate(432 110)">
+      <use xlink:href="#year" transform="translate(-4 13)" stroke="#221233" stroke-width="21" fill="#221233"/>
+      <use xlink:href="#year" stroke="#221233" stroke-width="20" fill="#221233"/>
+      <use xlink:href="#year" stroke="#fff2cd" stroke-width="8" fill="url(#paint)" paint-order="stroke"/>
+    </g>
+  </g>
+  <path fill="#fff9d8" d="M719 84q1 39 41 39-40 0-41 41-1-41-41-41 40 0 41-39Z"/>
+</svg>
