@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="512" viewBox="0 0 1024 512">
+  <title>The Bayview Cinema</title>
+  <defs>
+    <path id="spark" d="M0 -40Q4 -4 29 0Q4 3 0 40Q-4 3 -29 0Q-4 -4 0 -40"/>
+    <g id="name" fill-rule="evenodd">
+      <path d="M0 0H63Q99 0 99 29Q99 49 81 55Q103 60 103 83Q103 116 64 116H0ZM34 24V45H53Q65 45 65 34Q65 24 53 24ZM34 68V91H55Q68 91 68 79Q68 68 55 68Z"/>
+      <path d="M104 116L142 0H190L226 116H187L182 95H145L139 116ZM151 70H176L164 24Z"/>
+      <path d="M202 0H242L262 44L281 0H319L279 73V116H243V73Z"/>
+      <path d="M318 0H358L380 84L403 0H440L402 116H356Z"/>
+      <path d="M447 0H483V116H447Z"/>
+      <path d="M499 0H587V28H534V44H582V70H534V88H589V116H499Z"/>
+      <path d="M597 0H635L646 76L662 0H695L710 76L723 0H759L731 116H691L678 55L665 116H625Z"/>
+    </g>
+  </defs>
+  <!-- The projection on the long stucco wall. -->
+  <g transform="translate(12 8) rotate(-3 490 142)">
+    <g transform="translate(171 132)">
+      <circle r="121" fill="#ae3746"/>
+      <circle r="110" fill="#fff0af"/>
+      <path fill="#f29126" d="M-99 -14A100 100 0 0 1 99 -14Z"/>
+      <path fill="#ed5935" d="M-100 -5H100L98 18H-98ZM-96 27H96L86 49H-86Z"/>
+      <path fill="#b32b4e" d="M-81 58H81L60 80H-60ZM-45 89H45Q0 111 -45 89Z"/>
+    </g>
+    <path d="M11 88H407L374 106H30ZM27 119H391L361 135H44ZM45 148H333L305 163H61Z" fill="#423054"/>
+    <path d="M55 190L923 179L907 208L85 210Z" fill="#cb3544"/>
+    <g transform="translate(198 65) skewX(-12)" stroke-linejoin="round">
+      <use xlink:href="#name" fill="#ce2e49" stroke="#ce2e49" stroke-width="19" y="16"/>
+      <use xlink:href="#name" fill="#302043" stroke="#302043" stroke-width="17" y="6"/>
+      <use xlink:href="#name" fill="#ffefbb"/>
+    </g>
+    <g fill="#362049">
+      <path d="M168 222H411L405 235H186ZM226 245H400L397 254H251ZM756 222H899L878 235H751ZM747 245H841L823 254H743Z"/>
+      <text x="582" y="258" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="53" letter-spacing="13" transform="skewX(-10) translate(44 0)">CINEMA</text>
+      <use xlink:href="#spark" x="969" y="185"/>
+      <use xlink:href="#spark" transform="translate(348 38) scale(.65)"/>
+    </g>
+    <use xlink:href="#spark" x="154" y="62" fill="#fff4cb"/>
+    <use xlink:href="#spark" transform="translate(395 38) scale(.37)" fill="#c83839"/>
+    <use xlink:href="#spark" transform="translate(946 237) scale(.44)" fill="#c83839"/>
+  </g>
+  <!-- Two lines of changeable type on the marquee. -->
+  <g text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold">
+    <text x="512" y="392" font-size="59" letter-spacing="14" fill="#a42d4e">NOW SHOWING</text>
+    <text x="512" y="486" font-size="99" letter-spacing="11" fill="#1c1633">MAGENTA ’67</text>
+  </g>
+</svg>

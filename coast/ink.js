@@ -1,85 +1,178 @@
-// Read the finished color after all render paths, so the same illustration
-// treatment works with direct rendering, high graphics, and FSR. Keeping this
-// pass after the upscale also keeps the line weight independent of input size.
-const fragmentShader = `
-  uniform sampler2D frame;
-  uniform vec2 size;
-  varying vec2 uv0;
+// The same palette for every view, including the small rear-view mirror.
+// Inputs are display colours, after the game's exposure / weather grade.
+const ink = `
+  uniform vec3 printLight; // day, night and rain
+  float density(vec3 c) { return dot(c,vec3(.284,.596,.120)); }
 
-  float luma(vec3 c) { return dot(c, vec3(.299,.587,.114)); }
-  float sampleL(vec2 offset) { return luma(texture2D(frame, uv0 + offset).rgb); }
+  // Draw on the dark side of a coherent edge. Isolated glints and grain
+  // shouldn't generate an outline that jumps a pixel as the car moves.
+  float stroke(float center, vec4 neighbors) {
+    vec2 slope = abs(neighbors.xz - neighbors.yw);
+    float edge = max(slope.x,slope.y) + .28*min(slope.x,slope.y);
+    float bright = max(max(neighbors.x,neighbors.y),max(neighbors.z,neighbors.w));
+    float shade = smoothstep(.04,.27,bright-center);
+    return smoothstep(.13,.39,edge) * (.21+.67*shade);
+  }
 
-  void main(){
-    vec3 c = texture2D(frame,uv0).rgb;
-    float l = luma(c);
-    vec2 px = max(1.,size.y/690.) / size;
-    vec2 dx = vec2(px.x,0.), dy = vec2(0.,px.y);
-    float left = sampleL(-dx), right = sampleL(dx);
-    float up = sampleL(dy), down = sampleL(-dy);
-    float light = max(max(up,down),max(left,right));
-    float dark = min(min(up,down),min(left,right));
-    float edge = max(light-l, (l-dark)*.49);
-    float line = smoothstep(.089,.27,edge);
-    float fine = smoothstep(.115,.31,length(vec2(right-left,up-down)));
+  vec3 printColor(vec3 c, float edge) {
+    float l = density(c);
+    float day = printLight.x, night = printLight.y;
+    vec3 inkBlue = vec3(.064,.045,.143);
+    vec3 shade = mix(vec3(.186,.112,.326),vec3(.104,.189,.319),day);
+    vec3 tint = mix(vec3(.561,.313,.55),vec3(.36,.479,.616),day);
+    vec3 gold = mix(vec3(1.,.674,.489),vec3(.996,.829,.662),day);
+    vec3 base = mix(inkBlue,shade,smoothstep(.035,.24,l));
+    base = mix(base,tint,smoothstep(.20,.50,l));
+    base = mix(base,gold,smoothstep(.42,.78,l));
+    base = mix(base,vec3(1.,.981,.841),smoothstep(.71,.97,l));
+    float sat = max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+    vec3 dye = (c-l)*vec3(1.13,1.08,1.14);
+    vec3 paint = mix(base,vec3(l),.34+.32*sat) + dye*(.91+.09*sat);
 
-    // Separate the palette into ink, cool fill, warm light and paper white.
-    // Keep the bright colors of the car and signs independent of the key.
-    vec3 ink = vec3(.065,.044,.145);
-    vec3 shade = vec3(.189,.118,.324);
-    vec3 base = mix(ink,shade,smoothstep(.045,.25,l));
-    base = mix(base,vec3(.558,.322,.55),smoothstep(.21,.49,l));
-    base = mix(base,vec3(1.,.657,.465),smoothstep(.42,.78,l));
-    base = mix(base,vec3(1.,.971,.784),smoothstep(.73,.95,l));
-    float chroma = max(c.r,max(c.g,c.b)) - min(c.r,min(c.g,c.b));
-    vec3 tint = (c-l) * vec3(1.15,1.06,1.12);
-    vec3 paint = mix(base,vec3(l),.33 + .34*chroma) + tint * (.9 + .11*chroma);
-    float steps = l * 6.;
-    float posterLuma = (floor(steps) + smoothstep(.41,.59,fract(steps))) / 6.;
-    paint += (posterLuma - l) * .68;
-    paint = max(ink,paint);
-    // A little dry ink in the half-tones, like shaded areas on the poster.
-    vec2 p = gl_FragCoord.xy / max(1.,size.y/850.);
-    float screen = sin((p.x+p.y)*1.32) * sin((p.x-p.y)*1.32);
-    float coverage = smoothstep(.13,.32,l) * (1.-smoothstep(.43,.65,l));
-    paint = mix(paint,ink,smoothstep(.53,.95,screen)*coverage*.21);
+    // Soft shoulders on the bands let gradients survive. A very light,
+    // fixed paper tooth breaks up quantization without a moving dot grid.
+    float steps = l*6.;
+    float level = (floor(steps)+smoothstep(.31,.69,fract(steps)))/6.;
+    paint += (level-l)*.54;
     float grain = fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-    paint += (grain-.5)*.033;
-    paint = mix(paint, ink * .75, max(line*.90,fine*.41));
-    gl_FragColor = vec4(paint,1.);
-  }`;
+    paint = max(inkBlue,paint) + (grain-.5)*.016;
+    paint += vec3(.006,.019,.037) * (night + .4*printLight.z) * (1.-l);
+    vec3 line = inkBlue*.68 + paint*.12;
+    return mix(paint,line,edge*(1.-.23*night));
+  }
+`;
 
-export function installInk(game, post) {
+// For a render target, estimate perceived contrast directly in linear light.
+// The four taps are used only for line weight, never for the paint colour.
+const hdr = `
+  float keyLight(vec3 c) {
+    float v = max(0., density(c));
+    return sqrt(v/(.78+v));
+  }
+  float keyAt(sampler2D img, vec2 p) {return keyLight(texture2D(img,p).rgb);}
+  float hdrEdge(sampler2D img, vec2 uv, vec2 stepPx, vec3 center) {
+    vec2 x = vec2(stepPx.x,0.), y = vec2(0.,stepPx.y);
+    vec4 n = vec4(keyAt(img,uv-x),keyAt(img,uv+x),keyAt(img,uv-y),keyAt(img,uv+y));
+    return stroke(keyLight(center)*1.12,n*1.12);
+  }
+`;
+
+export function installInk(game, { Post, Upscale }, printLight) {
   const T = window.THREE;
+  const output = '#include <colorspace_fragment>';
+  // The first automatic step normally removes the post pass and compiles
+  // a second version of the entire world for the screen. Keep the ink
+  // pass and 4x antialiasing. At step one, shade 7/8 as many pixels per
+  // axis instead. Do not stack the reduction with the resolution guard.
+  const { Lite, Res, Hitch } = window;
+  const to = Lite.to;
+  Lite.to = function (level) {
+    if (level >= 1 && this.level === 0 && Post.enabled && game.quality === 'high' && !window.VR.on) {
+      this.postWas = true;
+      this.level = 1;
+    }
+    return to.call(this,level);
+  };
+  const inkScale = () => Lite.level && Res.scale >= .995 ? .875 : 1;
+  // Make the separate build and its internal target identifiable in a
+  // copied smoothness report. The engine's resolution field stays intact.
+  const settings = Hitch.settings;
+  Hitch.settings = function () {
+    const report = settings.call(this);
+    if (report) {
+      report.art = 'Sunset Coast 5';
+      report.artScale = Post.enabled && !Upscale.on() && !window.Split.on && !window.VR.on
+        ? Math.round(100*inkScale()) : 100;
+    }
+    return report;
+  };
+  Hitch.settings();
+  // High already has a full-screen pass. Grade it in place rather than
+  // copying a fully resolved Retina framebuffer and drawing a second quad.
+  const mat = Post.mat;
+  mat.uniforms.maxBlur.value = 0;
+  mat.uniforms.printLight = printLight;
+  mat.fragmentShader = ink + hdr + mat.fragmentShader
+    .replace('vec3 c = hdrIn(uv0);','vec3 c = hdrIn(uv0); vec3 center = c;')
+    .replace(output, output + `
+    float line = hdrEdge(tDiffuse, uv0, vec2(max(1.,res.y/865.))/res,center);
+    gl_FragColor.rgb = printColor(gl_FragColor.rgb, line);`);
+  mat.needsUpdate = true;
+
+  // RCAS has already fetched all five taps at output resolution.
+  if (Upscale.rcas) {
+    const rcas = Upscale.rcas;
+    rcas.uniforms.printLight = printLight;
+    rcas.fragmentShader = rcas.fragmentShader.replace('void main()', ink + 'void main()')
+      .replace(/}\s*$/, `
+        float line = stroke(density(e),vec4(density(d),density(f),density(b),density(h)));
+        upsOut.rgb = printColor(upsOut.rgb,line);
+      }`);
+    rcas.needsUpdate = true;
+  }
+
+  const mirror = window.Mirror.mat;
+  if (mirror) {
+    mirror.onBeforeCompile = sh => {
+      sh.uniforms.printLight = printLight;
+      sh.fragmentShader = ink + sh.fragmentShader.replace(output, output + `
+        gl_FragColor.rgb = printColor(gl_FragColor.rgb,0.);`);
+    };
+    mirror.customProgramCacheKey = () => 'coast-mirror-1';
+    mirror.needsUpdate = true;
+  }
+
+  // Direct and split-screen rendering have no intermediate colour target.
   const size = new T.Vector2();
   const frame = { value: null };
   const screen = new T.Scene();
   const material = new T.ShaderMaterial({
-    uniforms: { frame, size: { value: size } },
-    vertexShader: 'varying vec2 uv0; void main() { uv0 = uv; gl_Position = vec4(position.xy,0.,1.); }',
-    fragmentShader, depthTest: false, depthWrite: false, toneMapped: false
+    uniforms: { frame, size: { value: size }, printLight },
+    vertexShader: 'varying vec2 uv0; void main() { uv0=uv; gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader: ink + `
+      uniform sampler2D frame;
+      uniform vec2 size;
+      varying vec2 uv0;
+      float lum(vec2 p){ return density(texture2D(frame,p).rgb); }
+      void main(){
+        vec3 c = texture2D(frame,uv0).rgb;
+        vec2 px = max(1.,size.y/865.) / size;
+        vec2 x = vec2(px.x,0.), y = vec2(0.,px.y);
+        vec4 n = vec4(lum(uv0-x),lum(uv0+x),lum(uv0-y),lum(uv0+y));
+        gl_FragColor = vec4(printColor(c,stroke(density(c),n)),1.);
+      }`,
+    depthTest: false, depthWrite: false, toneMapped: false
   });
   const quad = new T.Mesh(new T.PlaneGeometry(2,2),material);
   quad.frustumCulled = false;
   screen.add(quad);
 
-  function finish() {
-    const r = game.renderer;
-    r.getDrawingBufferSize(size);
-    if (!size.x || !size.y) return;
-    const texture = frame.value;
-    if (!texture || texture.image.width !== size.x || texture.image.height !== size.y) {
-      texture?.dispose();
-      frame.value = new T.FramebufferTexture(size.x,size.y);
-      frame.value.magFilter = frame.value.minFilter = T.LinearFilter;
-    }
-    r.copyFramebufferToTexture(frame.value);
-    r.render(screen,post.qCam);
-  }
-  for (const path of [post, window.Split]) {
+  for (const path of [Post, window.Split]) {
     const draw = path.render;
     path.render = function (...args) {
+      const direct = path !== Post || !(Post.enabled || Upscale.on());
+      if (path === Post && Post.enabled && !Upscale.on()) {
+        const rt = Post.ensureRT();
+        game.renderer.getDrawingBufferSize(size).multiplyScalar(inkScale()).round();
+        if (rt.width !== size.x || rt.height !== size.y) {
+          rt.setSize(size.x,size.y);
+          mat.uniforms.res.value.copy(size);
+        }
+      }
       draw.apply(this,args);
-      finish();
+      if (!direct) return;
+      const r = game.renderer;
+      r.getDrawingBufferSize(size);
+      if (!size.x || !size.y) return;
+      const texture = frame.value;
+      if (!texture || texture.image.width !== size.x || texture.image.height !== size.y) {
+        texture?.dispose();
+        frame.value = new T.FramebufferTexture(size.x,size.y);
+        frame.value.magFilter = frame.value.minFilter = T.LinearFilter;
+      }
+      r.copyFramebufferToTexture(frame.value);
+      r.render(screen,Post.qCam);
     };
   }
+  return material;
 }

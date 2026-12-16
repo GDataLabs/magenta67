@@ -1,6 +1,14 @@
-import { plantPalms } from './palms.js?v=3';
-import { paintWorld, paintSky } from './paint.js?v=4';
-import { installInk } from './ink.js?v=3';
+import { plantPalms } from './palms.js?v=5';
+import { paintWorld, paintSky } from './paint.js?v=5';
+import { brushTexture } from './brush.js?v=5';
+import { paintHorizon } from './horizon.js?v=5';
+import { paintBayview } from './bayview.js?v=5';
+import { paintSea } from './sea.js?v=5';
+import { styleMap } from './map.js?v=5';
+import { paintLand } from './land.js?v=5';
+import { tuneReflections, warmEffects } from './render.js?v=5';
+import { trafficDetail } from './traffic.js?v=5';
+import { installInk } from './ink.js?v=5';
 
 // A separate palette for the existing day cycle. The weather, fog distances,
 // sun movement, and transitions are still handled by the game's sky clock.
@@ -21,18 +29,48 @@ const palette = {
   dawn: { top: 0x504bb8, mid: 0xdf91dc, sunHor: 0xffbf77, farHor: 0xff9eb9, water: 0x7757cf }
 };
 
-export function styleDrive(game, { UI, Post }) {
+export function styleDrive(game, debug) {
+  const { UI } = debug;
   UI.drawGauges = drawCluster;
+  styleMap(game,UI);
   const { LIGHTING, SkyClock } = window;
   for (const [name, colors] of Object.entries(palette)) Object.assign(LIGHTING[name], colors);
   SkyClock.cache = {};
   SkyClock.apply(game, true);
 
-  paintSky(game.env.sky.material);
-  paintWorld(game);
-  plantPalms(window.World, window.InstLod, window.Lod);
-  Post.mat.uniforms.maxBlur.value = 0;
-  installInk(game, Post);
+  const { Atmos, THREE } = window;
+  const sky = game.env.sky.material;
+  const light = {
+    printLight: { value: new THREE.Vector3() },
+    coastSun: sky.uniforms.sunDir,
+    coastLight: { value: 1 },
+    coastGrain: { value: brushTexture() }
+  };
+  paintSky(sky,light);
+  paintHorizon(window.World,light);
+  paintBayview(game.scene,window.BLD_HQ,debug.SimpleShade,light);
+  paintLand(game.scene,window.World.props,light);
+  const updateSea = paintSea(window.World,window.Waves,debug.SimpleShade,light);
+  const updateCar = paintWorld(game, light);
+  plantPalms(window.World, window.InstLod, window.Lod, light);
+  const direct = installInk(game, debug, light.printLight);
+  const updateVisibility = tuneReflections(game,debug);
+  const traffic = trafficDetail(game,debug);
+  warmEffects(game,debug,direct);
+  const render = game.renderParts;
+  game.renderParts = function (player) {
+    light.printLight.value.set(THREE.MathUtils.smoothstep(game.env.sunDir.y,.28,.79) * (1-Atmos.night), Atmos.night, Atmos.wet);
+    light.coastLight.value = Math.min(1,game.env.sun.intensity / 2) * (1 - .75 * Atmos.night);
+    updateCar(player);
+    updateSea();
+    updateVisibility();
+    try {
+      traffic.prepare();
+      render.call(this,player);
+    } finally {
+      traffic.restore();
+    }
+  };
 }
 
 // Retain the 600 x 336 instrument surface, including player two's copy.
@@ -48,8 +86,8 @@ function drawCluster() {
   this.ggKey = key;
   c.clearRect(0, 0, 600, 336);
   c.save();
-  c.transform(1, 0, -.18, 1, 52, 0);
-  c.fillStyle = 'rgba(26,13,48,.89)';
+  c.transform(1, 0, -.17, 1, 30, 0);
+  c.fillStyle = 'rgba(27,14,48,.92)';
   c.fillRect(74, 68, 504, 226);
   c.fillStyle = '#fff1d9';
   c.fillRect(74, 294, 504, 6);
@@ -59,13 +97,17 @@ function drawCluster() {
   }
   for (let i = 0; i < 32; i++) {
     c.fillStyle = i >= 26 ? '#ff2771' : i >= 20 ? '#ff9964' : '#ffcf62';
-    c.globalAlpha = i < ticks ? 1 : .24;
-    c.fillRect(88 + 15 * i, 86, 11, 36);
+    c.globalAlpha = i < ticks ? 1 : .25;
+    c.fillRect(88 + 15 * i, 85, 11, 36);
+    if (i < ticks) {
+      c.fillStyle = '#fff1d9';
+      c.fillRect(88 + 15*i,85,11,5);
+    }
   }
   c.globalAlpha = 1;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.font = '900 22px Archivo, sans-serif';
+  c.font = '850 21px Archivo, sans-serif';
   c.fillStyle = '#ffc85b';
   c.fillText('RPM × 1000', 165, 149);
   for (let k = 3; k <= 8; k++) c.fillText(k, 82 + k * 60, 149);
@@ -73,12 +115,12 @@ function drawCluster() {
   c.fillStyle = '#211431';
   c.font = '900 72px Archivo, sans-serif';
   c.fillText(gear, 145, 233);
-  c.fillStyle = '#fff6dc';
+  c.fillStyle = ticks >= 30 ? '#ff9a6a' : '#fff6dc';
   c.textAlign = 'right';
   c.font = '900 147px Archivo, sans-serif';
-  c.fillText(speed, 431, 234, 224);
+  c.fillText(speed, 433, 237, 222);
   c.fillStyle = '#ff7194';
   c.font = '900 40px Archivo, sans-serif';
-  c.fillText('MPH', 551, 260);
+  c.fillText('MPH', 554, 260);
   c.restore();
 }

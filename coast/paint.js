@@ -1,49 +1,103 @@
-// Inject the art after the game's texture, lighting and wet-road calculations.
-// Keeping the original material hooks preserves paint selection and weather.
-function paintMaterial(mat, code, uniforms) {
-  const original = mat.onBeforeCompile;
-  const key = mat.customProgramCacheKey();
-  mat.customProgramCacheKey = () => key + '|coast-v2';
-  mat.onBeforeCompile = function (shader, renderer) {
-    original.call(this,shader,renderer);
-    Object.assign(shader.uniforms, uniforms);
-    shader.fragmentShader = 'uniform vec3 coastSun; uniform float coastLight;\n' +
-      shader.fragmentShader.replace('#include <opaque_fragment>', code + '\n#include <opaque_fragment>');
-  };
+import { brush, lightGLSL } from './brush.js?v=5';
+
+// The game picks points on chrome that reflect the sun into the lens.
+// Keep that timing, occlusion and the glare toggle. Give each highlight
+// the four tapered points of the flecks on the garage illustration.
+function paintGlints({ mat }) {
+  if (!mat) return;
+  mat.fragmentShader = `
+    uniform vec3 uCol;
+    varying float vI;
+    varying float vR;
+    void main() {
+      vec2 p = gl_PointCoord*2.-1.;
+      float c = cos(vR), s = sin(vR);
+      vec2 q = abs(mat2(c,s,-s,c)*p);
+      float r2 = dot(p,p);
+      float aa = max(.002,fwidth(q.x)*.68);
+      float horizontal = .028*pow(max(0.,1.-q.x*1.16),3.);
+      float vertical = .037*pow(max(0.,1.-q.y*1.9),3.);
+      float star = max(1.-smoothstep(horizontal-aa,horizontal+aa,q.y),
+                       1.-smoothstep(vertical-aa,vertical+aa,q.x));
+      star *= 1.-smoothstep(.55,.87,max(q.x,1.68*q.y));
+      float flash = 1.-smoothstep(.002,.015,r2);
+      float halo = max(0.,1.-r2*3.1);
+      float energy = (1.1*flash+.83*star+.30*halo*halo*halo)*vI;
+      gl_FragColor = vec4(mix(uCol,vec3(1.,.98,.84),max(flash,star)),min(1.,energy));
+    }`;
   mat.needsUpdate = true;
+}
+
+function paintMaterial(mat, name, code, uniforms, declarations = '') {
+  brush(mat, name, uniforms, shader => {
+    shader.fragmentShader = lightGLSL + declarations +
+      shader.fragmentShader.replace('#include <opaque_fragment>', code + '\n#include <opaque_fragment>');
+  });
 }
 
 const bodyPaint = `
   {
     vec3 V = normalize(vViewPosition);
-    vec3 N = inverseTransformDirection(normal,viewMatrix);
-    vec3 R = inverseTransformDirection(reflect(-V,normal),viewMatrix);
-    float rim = 1.-max(0.,dot(V,normal));
+    vec3 n = normalize(mix(normal,normalize(vNormal),.62));
+    vec3 N = inverseTransformDirection(n,viewMatrix);
+    vec3 R = inverseTransformDirection(reflect(-V,n),viewMatrix);
+    float rim = 1.-max(0.,dot(V,n));
     float glow = smoothstep(-.36,.74,dot(N,coastSun));
     float reflection = R.y + .14 * R.x;
-    // Sharp ribbons of sky and gold follow the curved metal.
-    float belt = smoothstep(.06,.10,reflection) - smoothstep(.19,.22,reflection);
-    float lip = smoothstep(.62,.68,reflection) - smoothstep(.70,.74,reflection);
+    // Follow the sheet metal, letting narrow highlights soften as they
+    // approach a pixel so that they don't sparkle when steering.
+    float width = .018+min(.13,fwidth(reflection)*.48);
+    float belt = smoothstep(.063-width,.063+width,reflection) - smoothstep(.194-width,.194+width,reflection);
+    float lip = smoothstep(.61-width,.61+width,reflection) - smoothstep(.693-width,.693+width,reflection);
     float light = .37 + .3*glow + .29*smoothstep(.12,.16,N.y) + .2*smoothstep(.8,.84,N.y);
-    vec3 lacquer = diffuseColor.rgb * light * vec3(1.85,1.05,2.55);
-    lacquer += vec3(.04,.008,.045) + vec3(.28,.019,.11) * smoothstep(.60,.75,N.y);
-    lacquer += (vec3(1.,.55,.23)*belt+vec3(1.,.78,.43)*lip) * (.22+.85*glow);
-    lacquer += vec3(1.,.52,.24) * smoothstep(.72,.86,rim);
-    outgoingLight = mix(outgoingLight, lacquer + outgoingLight*.23, .9*pMask*coastLight);
+    float signature = 1.-smoothstep(0.,.04,distance(uPaint,uPaintRef));
+    vec3 lacquer = diffuseColor.rgb * light * mix(vec3(1.24),vec3(2.15,1.12,2.58),signature);
+    lacquer += vec3(.014,.007,.029) + signature * (vec3(.029,.001,.015) + vec3(.29,.008,.086)*smoothstep(.60,.75,N.y));
+    vec3 gleam = mix(vec3(1.,.50,.19),vec3(.71,.89,1.),printLight.x);
+    vec3 skyTint = mix(gleam,vec3(.28,.45,.98),printLight.y);
+    float edge = smoothstep(.72,.86,rim);
+    float gloss = (.27+.67*glow) * (.92*belt+.7*lip) + edge*.82;
+    vec3 color = lacquer*coastLight + skyTint*gloss*max(.23,coastLight);
+    color += (.90-.65*coastLight)*outgoingLight;
+    color += (.1*diffuseColor.rgb+vec3(.001,.004,.015))*printLight.y;
+    outgoingLight = mix(outgoingLight,color,.91*pMask);
   }`;
+
+const roadUniforms = `
+  uniform vec4 coastCar;      // position, visibility of the chassis
+  uniform vec4 coastHeading;  // forward direction, tail and street lights
+  uniform vec4 coastOther;
+  uniform vec4 coastOtherHeading;
+  uniform vec4 coastLamps[3];
+  uniform vec4 coastOtherLamps[3];
+
+  vec2 chassis(vec4 car, vec4 heading, vec3 point, float grain, float grit) {
+    vec3 delta = point-car.xyz;
+    vec2 forward = heading.xy;
+    float side = abs(dot(delta.xz,vec2(forward.y,-forward.x)));
+    float rear = -dot(delta.xz,forward);
+    float grounded = car.w * (1.-smoothstep(.52,1.7,abs(delta.y)));
+    vec2 corner = max(vec2(0.),vec2(side,abs(rear)) - vec2(.61,1.74));
+    float contact = 1.-smoothstep(.015,.54,dot(corner,corner));
+    float smear = smoothstep(1.97,2.48,rear)*(1.-smoothstep(2.6,5.15,rear));
+    float red = 1.-smoothstep(.04,.39+.5*grain,abs(side-.54+.12*(grit-.5)));
+    return vec2(contact,heading.z * smear*red*red)*grounded;
+  }
+`;
 
 const asphalt = `
   {
-    vec3 viewRay = normalize(vRWP - cameraPosition);
     vec2 sun = normalize(coastSun.xz + .0001);
-    float beam = max(0.,dot(normalize(viewRay.xz+.0001),sun));
+    vec2 ray = vRWP.xz-cameraPosition.xz;
+    vec2 view = normalize(ray+.0001);
+    float beam = max(0.,dot(view,sun));
     // Keep the brushed asphalt continuous across intersections. An irregular
     // highlight catches the low sun, fading out before it can shimmer far away.
     vec2 p = vRWP.xz;
-    float grain = aN(p * 2.7);
-    float grit = aN(p * vec2(1.8,10.) + grain*.63);
-    float ribbons = aN(p * vec2(.26,14.7) + grain*.28);
-    float fleck = smoothstep(.55,.89,grit*.41+ribbons*.59);
+    float grain = texture2D(coastGrain,p/92.).r;
+    float grit = texture2D(coastGrain,p*vec2(.007,.04) + grain*.0024).r;
+    float ribbons = texture2D(coastGrain,p*vec2(.001,.057) + grain*.0011).r;
+    float fleck = smoothstep(.53,.86,grit*.41+ribbons*.59);
     float twilight = 1.-smoothstep(.30,.64,coastSun.y);
     float fade = (1.-smoothstep(9.,38.,rdist)) * (.12+.88*twilight);
     float light = smoothstep(.014,.21,outgoingLight.r);
@@ -52,8 +106,41 @@ const asphalt = `
     streak += vec3(.9,.13,.038)*pow(beam,26.)*(.038+.55*fleck);
     streak += vec3(.85,.44,.13)*pow(beam,135.)*fleck;
     vec3 pavement = violet + streak*fade*(.45+.55*light);
-    vec3 markings = outgoingLight * 1.5 + vec3(.25,.12,.05);
-    outgoingLight = mix(outgoingLight,mix(pavement,markings,paint),coastLight*(1.-.66*uWet));
+    vec3 markings = outgoingLight * 1.42 + vec3(.25,.12,.05);
+    vec3 road = mix(outgoingLight,mix(pavement,markings,paint),coastLight*(1.-.63*uWet));
+    road += paint*diffuseColor.rgb*printLight.y*.16;
+
+    vec2 body = chassis(coastCar,coastHeading,vRWP,grain,grit);
+    if (coastOther.w > .0) body = max(body,chassis(coastOther,coastOtherHeading,vRWP,grain,grit));
+    // Twin stop lights and lamp glints broken up by the wet aggregate.
+    // Use the actual lamp positions, projected onto the pavement between
+    // the eye and the light. No reflection camera or extra scene pass.
+    if (uWet > .001) {
+      // Anchor both sets of strokes to the road. Blend across the bend
+      // so the highlights stay broad across the lane on either axis.
+      float water = mix(texture2D(coastGrain,p*vec2(.006,.066)).r,
+                        texture2D(coastGrain,p*vec2(.066,.006)).r,smoothstep(.43,.84,abs(view.x)));
+      float bristle = smoothstep(.13,.83,water*.64+grit*.36);
+      float shine = (.11+.78*bristle+.24*aPud)*uWet*(1.-smoothstep(28.,46.,rdist));
+      vec3 glow = vec3(.93,.012,.042)*body.y;
+      float pools = 0.;
+      bool second = coastOtherHeading.w > .0 && distance(cameraPosition,coastOther.xyz) < distance(cameraPosition,coastCar.xyz);
+      for (int i=0;i<3;i++) {
+        vec4 lamp = second ? coastOtherLamps[i] : coastLamps[i];
+        vec2 axis = lamp.xz-cameraPosition.xz;
+        float t = dot(ray,axis) / max(dot(axis,axis),.01);
+        float eye = max(.1,cameraPosition.y-vRWP.y);
+        float center = clamp(eye / (eye+max(.1,lamp.y-vRWP.y)),.08,.94);
+        vec2 perp = ray-t*axis;
+        float d = dot(perp,perp);
+        float reach = smoothstep(.05,center,t)*(1.-smoothstep(center,.97,t));
+        float glint = 1.-smoothstep(.0,.28+grain,d);
+        pools += reach*reach*(glint*glint+.15*(1.-smoothstep(0.,4.,d)))*lamp.w;
+      }
+      glow += vec3(.9,.27,.062)*coastHeading.w*pools;
+      road += shine*(glow+vec3(.019,.018,.057)*(.33+an2+aPud));
+    }
+    outgoingLight = mix(road,road*vec3(.15,.11,.26),body.x);
   }`;
 
 // The game's shader warmup finishes before the Coast materials are installed.
@@ -92,42 +179,88 @@ function warmRoads({ renderer, camera, scene }, materials) {
   }
 }
 
-export function paintWorld(game) {
-  const sky = game.env.sky.material;
-  const uniforms = { coastSun: sky.uniforms.sunDir, coastLight: {value:1} };
+// Find the nearest lights for each driver. Fade the last one as its
+// neighbour takes its place so the streak doesn't switch on all at once.
+function roadLights() {
+  const { THREE, World } = window;
+  const lamps = Array.from({length:3}, () => new THREE.Vector4(0,0,0,0));
+  const distances = new Float32Array(4);
+  const last = new THREE.Vector3(1e6,0,0);
+  function update(pos) {
+    if (last.distanceToSquared(pos) < .5) return;
+    last.copy(pos);
+    distances.fill(Infinity);
+    for (const lamp of World.streetGlows) {
+      const d = (lamp[0]-pos.x)**2 + (lamp[2]-pos.z)**2;
+      if (d >= distances[3]) continue;
+      let i = 3;
+      while (i > 0 && d < distances[i-1]) {
+        if (i < 3) lamps[i].copy(lamps[i-1]);
+        distances[i] = distances[i-1];
+        i--;
+      }
+      distances[i] = d;
+      if (i < 3) lamps[i].set(lamp[0],lamp[1],lamp[2],0);
+    }
+    const edge = Math.min(70,Math.sqrt(distances[3]));
+    for (let i=0; i<3; i++) {
+      lamps[i].w = THREE.MathUtils.smoothstep(edge-Math.sqrt(distances[i]),0,10);
+    }
+  }
+  return { lamps, update };
+}
+
+export function paintWorld(game, light) {
+  const { THREE, World, Atmos } = window;
+  paintGlints(window.CarGlints);
+  const car = new THREE.Vector4(), heading = new THREE.Vector4();
+  const other = new THREE.Vector4(), otherHeading = new THREE.Vector4();
+  const first = roadLights(), second = roadLights();
+  const uniforms = {
+    ...light, coastCar:{ value:car }, coastHeading:{ value:heading }, coastLamps:{ value:first.lamps },
+    coastOther:{ value:other }, coastOtherHeading:{ value:otherHeading }, coastOtherLamps:{ value:second.lamps }
+  };
   const samples = new Map();
-  for (const mat of new Set(window.World.roadMats)) {
+  for (const mat of new Set(World.roadMats)) {
     const key = mat.customProgramCacheKey();
     if (!key.startsWith('ground-asphalt-v2')) continue;
-    paintMaterial(mat,asphalt,uniforms);
+    paintMaterial(mat,'asphalt',asphalt,uniforms,roadUniforms);
     samples.set(key, mat);
   }
   warmRoads(game, samples);
-  let model;
-  const render = game.renderParts;
-  game.renderParts = function(player) {
-    if (player.mesh !== model) {
-      model = player.mesh;
-      model.traverse(o => {
+  const models = new WeakSet();
+  function update(vehicle, body, dir, lights) {
+    if (vehicle.mesh && !models.has(vehicle.mesh)) {
+      models.add(vehicle.mesh);
+      vehicle.mesh.traverse(o => {
         if (o.material?.isMeshPhysicalMaterial && o.material.customProgramCacheKey() === 'hqbody3') {
-          paintMaterial(o.material,bodyPaint,uniforms);
+          paintMaterial(o.material,'body',bodyPaint,light);
         }
       });
     }
-    uniforms.coastLight.value = Math.min(1,this.env.sun.intensity / 2) * (1 - .75 * (this.env.L.nightK || 0));
-    render.call(this,player);
+    const { pos, heading: h } = vehicle;
+    body.set(pos.x,pos.y,pos.z,vehicle.form === 'orb' ? 0 : 1);
+    const stop = Math.max(vehicle.brake,vehicle.handbrake);
+    dir.set(Math.sin(h),Math.cos(h),Atmos.tailBase*.76 + stop,Atmos.lamps);
+    if (Atmos.wet > .001) lights.update(pos);
+  }
+  return function updateCar(player) {
+    update(player,car,heading,first);
+    if (window.Split.P2) update(window.Split.P2,other,otherHeading,second);
+    else other.w = otherHeading.w = 0;
   };
 }
 
 // Mirrored azimuth gives a continuous 360 degree wrap, even though the
 // painting itself is a flat strip. Keep the game's moving sun and weather.
-export function paintSky(sky) {
+export function paintSky(sky, light) {
   const T = window.THREE;
   const texture = new T.TextureLoader().load('coast/cirrus.webp');
   texture.colorSpace = T.SRGBColorSpace;
   texture.wrapS = T.MirroredRepeatWrapping;
   sky.uniforms.cirrus = { value: texture };
-  sky.fragmentShader = 'uniform sampler2D cirrus;\n' + sky.fragmentShader.replace('gl_FragColor = vec4(c, 1.0);', `
+  sky.uniforms.printLight = light.printLight;
+  sky.fragmentShader = 'uniform sampler2D cirrus; uniform vec3 printLight;\n' + sky.fragmentShader.replace('gl_FragColor = vec4(c, 1.0);', `
     float sunset = 1. - smoothstep(.3,.55,sunDir.y);
     float clearSky = (1.-moon)*(1.-limb)*min(disc*2.5,1.);
     float az = atan(d.z,d.x) * .63661977;
@@ -137,14 +270,29 @@ export function paintSky(sky) {
     gx.x -= 4.*round(gx.x/4.);
     gy.x -= 4.*round(gy.x/4.);
     vec3 clouds = textureGrad(cirrus,coord,gx,gy).rgb;
+    // Overlap a second part of the painting over each fold of the wrap.
+    float seam = 1.-smoothstep(.035,.24,abs(fract(coord.x+.5)-.5));
+    if (seam > .0) {
+      vec3 turn = textureGrad(cirrus,coord+vec2(.37,-.015),gx,gy).rgb;
+      clouds = mix(clouds,turn,seam);
+    }
     float brush = smoothstep(.035,.41,clouds.g);
     vec3 daytime = c + vec3(.63,.41,.32)*brush;
     vec3 evening = clouds * vec3(.92,1.16,1.31) + vec3(.25,.092,.021)*pow(s,14.);
     float skyFade = smoothstep(-.02,.055,h)*(1.-smoothstep(.45,.68,h));
     c = mix(c,mix(daytime,evening,sunset),clearSky*skyFade);
+    // Echo the same strokes at night and through overcast weather.
+    // Keep the horizon, moon, stars and the upper atmosphere visible.
+    float cloudCover = max(printLight.z,moon*.52)*(1.-limb)*skyFade;
+    vec3 storm = mix(vec3(.32,.335,.59),vec3(.105,.125,.44),moon);
+    c = c*(1.-cloudCover*(.23-.18*brush))+storm*cloudCover*brush*.36;
     vec3 gold = mix(vec3(1.25,.48,.13),vec3(1.8,1.52,.69),smoothstep(-.10,.09,h-sunDir.y));
     float discSize = mix(.9994,.9941,sunset);
-    c = mix(c,gold,clearSky*smoothstep(discSize,discSize+.00026,s));
+    float halo = smoothstep(discSize-.021,discSize,s);
+    c += clearSky*sunset*halo*halo*vec3(.33,.065,.012);
+    float wisp = smoothstep(.057,.28,clouds.g)*(1.-smoothstep(-.089,.014,h-sunDir.y));
+    gold = mix(gold,vec3(1.6,.266,.052),wisp*sunset*.47);
+    c = mix(c,gold,clearSky*smoothstep(discSize,discSize+.00033,s));
     gl_FragColor = vec4(c, 1.0);`);
   sky.needsUpdate = true;
 }

@@ -1,7 +1,7 @@
 // Browser regression check against the loaded game. No rendering or player
 // movement. Restore the weather before the next frame, even on failure.
-export function checkHandling() {
-  const { Atmos, GroundDetail, __game: { player } } = window;
+export function checkHandling(player = window.__game.player) {
+  const { Atmos, GroundDetail } = window;
   const wet = GroundDetail.U.wet;
   const previous = { grip: Atmos.grip, shelter: Atmos.shelter };
   const depth = wet.value;

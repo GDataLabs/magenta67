@@ -184,6 +184,14 @@ body { margin: 0; background: var(--ink); }
 .iconbtn:hover, .btn.ghost:hover { background: var(--ink-2); }
 #hud .panel { backdrop-filter: none; -webkit-backdrop-filter: none; }
 #place, #prompt, #racehud .pos { border-left: 5px solid var(--magenta-hi); }
+#place {
+  border: 0;
+  border-radius: 0;
+  padding: 10px 26px 12px 18px;
+  background: linear-gradient(90deg,var(--magenta-hi) 5px,transparent 5px),
+    linear-gradient(104deg,#211331f2 68%,#362052e8 68%);
+  clip-path: polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);
+}
 #place .n, #racehud .pos .v, .card h2, #msg, .bigpos, #rotate b {
   font-weight: 900;
   font-stretch: 110%;
@@ -192,6 +200,34 @@ body { margin: 0; background: var(--ink); }
   letter-spacing: -.035em;
 }
 #place .label, #racehud .label, .pz-head > .label { color: var(--sun); }
+#racehud {
+  gap: 2px;
+  transform: translateX(-50%) skewX(-9.65deg);
+  box-shadow: 0 3px 2px #170b254d;
+}
+#racehud .cell {
+  background: #1b0e30eb;
+  border: 0;
+  border-radius: 0;
+  min-width: 62px;
+  padding: 6px 12px;
+}
+#racehud .cell.pos { background: var(--sun); color: var(--ink); }
+#racehud .pos .v, #racehud .pos .v small, #racehud .pos .label { color: inherit; }
+#racehud .v, #racehud .pos .v { font-size: 24px; font-weight: 900; font-style: normal; }
+#racehud .v { white-space: nowrap; }
+#racehud .label { font-size: 10px; line-height: 1.2; }
+#racehud .team .tl { white-space: nowrap; }
+#racehud:not([hidden]) ~ #msg { top: max(22%,84px); }
+body.mirror-on #racehud { top: calc(24px + min(7.25vw,9.25vh,81.5px) + env(safe-area-inset-top, 0px)); }
+body.mirror-on #racehud:not([hidden]) ~ #msg { top: max(22%, 83px + min(7.25vw,9.25vh,81.5px)); }
+#racehud:not([hidden]) ~ #arrow { top: calc(72px + env(safe-area-inset-top,0px)); }
+body.mirror-on #racehud:not([hidden]) ~ #arrow { top: calc(82px + min(7.25vw,9.25vh,81.5px) + env(safe-area-inset-top,0px)); }
+/* The full-size start countdown takes the arrow's place. Keep directions
+   visible above checkpoint updates and missed-gate instructions. */
+#hud:has(#msg.show:not(.small)) #arrow { opacity: 0 !important; }
+#racehud:not([hidden]) ~ #msg.small { top: max(22%,124px + env(safe-area-inset-top,0px)); }
+body.mirror-on #racehud:not([hidden]) ~ #msg.small { top: max(22%,134px + min(7.25vw,9.25vh,81.5px) + env(safe-area-inset-top,0px)); }
 #msg {
   max-width: 94vw;
   font-size: clamp(24px, 4.2vw, 64px);
@@ -201,12 +237,29 @@ body { margin: 0; background: var(--ink); }
 }
 #msg.small { font-size: clamp(16px, 2.3vw, 32px); }
 #minimap { border-color: var(--cream); box-shadow: 0 0 0 4px var(--ink), 0 4px 0 4px var(--magenta), 0 10px 15px #180a2a70; }
-#nos .bar { transform: skewX(-12deg); border-radius: 0; }
+#nos .bar {
+  transform: skewX(-12deg);
+  border-radius: 0;
+  mask-image: repeating-linear-gradient(90deg,#000 0 11px,transparent 11px 13px);
+}
 #nos .nl, #nos.full .ns { color: var(--sea); }
 #nos .bar i { background: linear-gradient(90deg,#499bce,var(--sea)); }
 body:not(.touch) #gauges { right: 18px; bottom: 5px; }
 @media (min-width: 760px) {
-  body:not(.touch) #nos { bottom: 152px; right: 24px; border: 0; }
+  body:not(.touch) #nos {
+    bottom: 139px;
+    right: 16px;
+    transform: skewX(-9.65deg);
+    width: 252px;
+    box-sizing: border-box;
+    border: 0;
+    border-bottom: 1px solid #fff0dc33;
+    border-radius: 0;
+    padding: 7px 11px 6px;
+    background: rgba(27,14,48,.92);
+  }
+  body:not(.touch) #nos .bar { transform: none; }
+  body:not(.touch) #nos .ns { transform: skewX(9.65deg); }
 }
 .overlay { background: #1d0b35a1; }
 .overlay .card {
@@ -241,10 +294,90 @@ body:not(.touch) #gauges { right: 18px; bottom: 5px; }
 #title .spec { margin-top: 12px; }
 #title .btn.ghost { background-color: #211234bc; }
 #title .btn.ghost:hover { background-color: var(--ink-2); }
-#mirror { border-color: var(--cream); border-radius: 6px; }
+#mirror {
+  width: min(29vw,37vh,326px);
+  border-color: var(--cream);
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px var(--ink),0 5px 10px #180a2a66;
+}
+#touch .tb {
+  background: #25153791;
+  border-color: #fff1dcb8;
+  box-shadow: inset 0 0 0 3px #21133360,0 2px 0 #21133385;
+}
+#touch .tb span { font-style: italic; }
+#touch #t-nos {
+  background: conic-gradient(#2ecfc7d9 var(--nos),#25153791 0);
+  border-color: var(--sea);
+}
+#touch #t-nos span { color: #befff6; }
+#touch #t-gas { border-color: var(--sun); }
+#touch #t-gas.down { color: var(--ink); background: var(--sun); }
+#touch #t-nos.down { background: #2777a5; }
+#touch #t-brake { border-color: #ff86a6; }
 .toast, #chip { background: var(--glass); border-radius: 5px; }
 body:not(.touch) #msg.show ~ #toasts { top: calc(22% + clamp(38px, 5.6vw, 84px)); }
 #msg { white-space: normal; width: max-content; text-align: center; text-wrap: balance; }
+/* Leave both drivers a clear view through the centre of each half. */
+body.split #hud #racehud[hidden] ~ #toasts { top: 14px; max-width: 52vw; }
+body.split #hud #altm { top: auto !important; bottom: calc(50vh + 10px); height: 118px !important; }
+body.split #hud #nos, body.split #hud2 .nos {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px;
+  align-items: center;
+  background: rgba(27,14,48,.92);
+  border-radius: 0;
+  width: 180px;
+  padding: 5px 9px;
+  box-sizing: border-box;
+  transform: skewX(-9.65deg);
+  font-weight: 900;
+  font-size: 13px;
+  font-stretch: 115%;
+  letter-spacing: .1em;
+}
+body.split #hud #nos { bottom: calc(50vh + 102px); right: 18px; }
+body.split #hud #nos .ns { display: none; }
+body.split #hud2 .nos { bottom: 102px; right: 12px; }
+body.split #hud2 .nos .bar {
+  margin: 0;
+  height: 10px;
+  border-radius: 0;
+  mask-image: repeating-linear-gradient(90deg,#000 0 11px,transparent 11px 13px);
+}
+body.split #hud2 canvas.m { box-shadow: 0 0 0 4px var(--ink),0 4px 0 4px #3987d5; }
+/* The rear-view mirror is off in split-screen. Tuck the race clock
+   and turn indicator into its space, clear of the first driver's car. */
+body.split #hud #racehud { top: calc(10px + env(safe-area-inset-top,0px)); }
+body.split #hud #racehud:not([hidden]) ~ #arrow {
+  top: calc(13px + env(safe-area-inset-top,0px));
+  left: calc(50% - 198px);
+}
+body.split #hud #racehud:not([hidden]) ~ #msg {
+  top: calc(66px + env(safe-area-inset-top,0px));
+  font-size: clamp(24px,4vw,46px);
+}
+body.split #hud #racehud:not([hidden]) ~ #msg.small { font-size: clamp(15px,2vw,24px); }
+body.split #hud #racehud:not([hidden]) ~ #toasts {
+  top: calc(10px + env(safe-area-inset-top,0px)) !important;
+  left: calc(12px + env(safe-area-inset-left,0px)) !important;
+  width: min(380px,50vw - 244px - env(safe-area-inset-left,0px)) !important;
+  transform: none;
+  justify-items: start;
+}
+body.split #hud #racehud:not([hidden]) ~ #toasts .toast { white-space: normal; }
+body.split #hud2 .pos {
+  top: 10px;
+  border-radius: 0;
+  transform: translateX(-50%) skewX(-9.65deg);
+  background: var(--sun);
+  color: var(--ink);
+  box-shadow: 0 3px 2px #170b254d;
+  font-size: clamp(17px,2vw,24px);
+}
+body.split #hud2 .pos small { color: inherit; }
+body.split #hud2 .tag, body.split #p1tag { border-radius: 3px; font-style: italic; }
 /* The altimeter shifts the touch minimap 34px to the right. */
 @media (orientation: landscape) and (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
   body.touch #place { left: calc(176px + env(safe-area-inset-left, 0px)); }
@@ -253,15 +386,137 @@ body:not(.touch) #msg.show ~ #toasts { top: calc(22% + clamp(38px, 5.6vw, 84px))
   body.touch #place { left: calc(160px + env(safe-area-inset-left, 0px)); }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  body.touch #place { padding: 6px 9px; }
+  body.touch #place, body.touch #racehud[hidden] ~ #toasts.atplace {
+    max-width: min(34vw, 100vw - 360px - clamp(100px, 19vw, 190px) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  }
+  body.touch #place {
+    box-sizing: border-box;
+    padding: 6px 18px 6px 11px;
+    text-wrap: balance;
+  }
   body.touch #place .n { font-size: 17px; }
   body.touch #place .label { font-size: 9px; }
   body.touch #nos { width: clamp(100px, 19vw, 190px); }
   body.touch #gauges { width: min(24vw, 204px); height: auto; }
+  /* Leave the upper centre to timing and directions during a race.
+     Join the charge meter to the top edge of the instrument cluster. */
+  body.touch #racehud:not([hidden]) ~ #nos {
+    top: auto;
+    bottom: calc(4px + min(10.68vw, 91px) + env(safe-area-inset-bottom,0px));
+    right: 50%;
+    width: min(20.15vw,171px);
+    box-sizing: border-box;
+    transform: translateX(59%) skewX(-9.65deg);
+    border: 0;
+    border-radius: 0;
+    background: #1b0e30eb;
+    padding: 3px 7px;
+  }
+  body.touch #racehud:not([hidden]) ~ #nos .nl { font-size: 10px; }
+  body.touch #racehud:not([hidden]) ~ #nos .bar { transform: none; height: 7px; }
+  body.touch #racehud:not([hidden]) ~ #nos .bar,
+  body.touch #hud2 .nos .bar { mask-image: repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px); }
+  body.touch #racehud:not([hidden]) ~ #toasts.atplace {
+    top: calc(137px + env(safe-area-inset-top, 0px)) !important;
+    left: calc(12px + env(safe-area-inset-left, 0px)) !important;
+    width: min(35vw,250px) !important;
+  }
+  body.touch #racehud:not([hidden]) ~ #toasts.atplace .toast {
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  body.touch #racehud:not([hidden]) ~ #arrow { width: 32px; height: 32px; margin-left: -16px; top: calc(56px + env(safe-area-inset-top, 0px)); }
+  body.touch #racehud:not([hidden]) ~ #msg { top: 18%; font-size: clamp(20px,3.6vw,30px); }
+  body.touch #racehud:not([hidden]) ~ #msg.small { top: calc(93px + env(safe-area-inset-top,0px)); font-size: 16px; }
+}
+@media (max-width: 900px), (max-height: 520px) {
+  #hud:has(#racehud:not([hidden])) #place { visibility: hidden; }
+  #racehud { top: calc(10px + env(safe-area-inset-top, 0px)); }
+  #racehud .cell { min-width: 46px; padding: 5px 9px; }
+  #racehud .v, #racehud .pos .v { font-size: 18px; }
+  #racehud .pos .v small { font-size: 12px; }
+  #racehud .label, #racehud .team .tl { font-size: 8px; }
+  body.split #hud #racehud:not([hidden]) ~ #arrow {
+    width: 32px;
+    height: 32px;
+    margin-left: -16px;
+    left: calc(50% - 148px);
+  }
+  body.split #hud #racehud:not([hidden]) ~ #msg { top: calc(51px + env(safe-area-inset-top,0px)); }
+  body.split #hud #racehud:not([hidden]) ~ #toasts {
+    width: calc(50vw - 184px - env(safe-area-inset-left,0px)) !important;
+  }
 }
 @media (orientation: landscape) and (max-width: 640px) {
   body.touch #place { top: 53px; }
+  body.touch #place, body.touch #racehud[hidden] ~ #toasts.atplace { max-width: 36vw; }
   body.touch #msg { top: 29%; }
+}
+/* When a second driver joins a touch device, the first driver still
+   needs their wheel and pedals. Leave space beside the lower dials. */
+@media (orientation: landscape) {
+  body.touch.split {
+    --pedal: clamp(54px,9.3vw,78px);
+    --cluster: min(19vw,41vh,194px);
+    --radar: min(12.7vw,22vh,110px);
+    --inset-l: env(safe-area-inset-left,0px);
+    --inset-r: env(safe-area-inset-right,0px);
+    --inset-b: env(safe-area-inset-bottom,0px);
+    --space: calc(2.4 * var(--pedal));
+  }
+  body.touch.split #hud #minimap, body.touch.split #hud2 canvas.m {
+    top: auto;
+    width: var(--radar);
+    height: var(--radar);
+  }
+  body.touch.split #hud #minimap { bottom: calc(50vh + 13px); }
+  body.touch.split #hud #altm { height: var(--radar) !important; }
+  body.touch.split #hud #gauges, body.touch.split #hud2 canvas.g {
+    width: var(--cluster);
+    height: auto;
+    transform: none;
+    right: calc(12px + var(--inset-r));
+  }
+  body.touch.split #hud #gauges { bottom: calc(50vh + 4px); }
+  body.touch.split #hud #nos, body.touch.split #hud2 .nos {
+    top: auto;
+    right: calc(12px + var(--inset-r));
+    width: calc(.84 * var(--cluster));
+    padding: 3px 7px;
+    border: 0;
+    font-size: 10px;
+    transform: skewX(-9.65deg);
+  }
+  body.touch.split #hud #nos { bottom: calc(50vh + 4px + .445 * var(--cluster)); }
+  body.touch.split #hud #nos .bar { transform: none; height: 7px; }
+  body.touch.split #hud2 canvas.g, body.touch.split #hud2 .nos { right: calc(var(--space) + var(--inset-r)); }
+  body.touch.split #hud2 canvas.g { bottom: calc(4px + var(--inset-b)); }
+  body.touch.split #hud2 .nos { bottom: calc(4px + var(--inset-b) + .445 * var(--cluster)); }
+  body.touch.split #hud2 canvas.m, body.touch.split #hud2 .tag { left: calc(var(--space) + var(--inset-l)); }
+  body.touch.split #hud2 canvas.m { bottom: calc(13px + var(--inset-b)); }
+  body.touch.split #hud2 .tag, body.touch.split #p1tag { font-size: 11px; }
+  body.touch.split #hud #toasts.atplace { top: 10px !important; left: 50% !important; transform: translateX(-50%); width: 44vw !important; }
+  body.touch.split #hud #toasts.atplace .toast { font-size: 11px; line-height: 1.2; padding: 5px 8px; }
+  body.touch.split #touch .tb {
+    width: var(--pedal);
+    height: var(--pedal);
+    bottom: calc(12px + var(--inset-b));
+    box-sizing: border-box;
+  }
+  body.touch.split #touch .tb span { font-size: clamp(10px,1.5vw,12px); }
+  body.touch.split #touch #t-wheel {
+    left: calc(10px + var(--inset-l));
+    bottom: calc(10px + var(--inset-b));
+    width: calc(2 * var(--pedal));
+    height: calc(2 * var(--pedal));
+  }
+  body.touch.split #touch #t-left { left: calc(10px + var(--inset-l)); }
+  body.touch.split #touch #t-right { left: calc(18px + var(--pedal) + var(--inset-l)); }
+  body.touch.split #touch #t-gas, body.touch.split #touch #t-hb { right: calc(10px + var(--inset-r)); }
+  body.touch.split #touch #t-brake, body.touch.split #touch #t-nos { right: calc(18px + var(--pedal) + var(--inset-r)); }
+  body.touch.split #touch #t-hb, body.touch.split #touch #t-nos { bottom: calc(20px + var(--pedal) + var(--inset-b)); }
 }
 /* On a short screen the help table can grow taller than the viewport. */
 @media (max-height: 520px) and (orientation: landscape) {

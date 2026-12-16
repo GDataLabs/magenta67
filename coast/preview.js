@@ -1,5 +1,5 @@
-import { styleDrive } from './drive.js?v=4';
-import { steadySteering } from './handling.js?v=4';
+import { styleDrive } from './drive.js?v=5';
+import { installSteering } from './handling.js?v=5';
 
 const loading = document.querySelector('#loading');
 const sound = document.querySelector('#sound');
@@ -21,6 +21,22 @@ function isolateSaves() {
     key: i => keys()[i]?.slice(prefix.length) ?? null,
     clear: () => keys().forEach(k => disk.removeItem(k))
   } });
+}
+
+// The original game's offline cache can hold an earlier copy of /coast/.
+// Share just this release's version and the room code, never a guest's
+// query parameters. Embedded hosts keep their own invite mechanism.
+async function copyCoastInvite() {
+  const module = new URL(import.meta.url);
+  const link = new URL('./',module);
+  link.search = module.search;
+  link.hash = 'room=' + this.code;
+  try {
+    await navigator.clipboard.writeText(link.href);
+    this.setStatus('Invite link copied · ' + link.href);
+  } catch {
+    this.setStatus('Invite link · ' + link.href);
+  }
 }
 
 // The original game starts on any pointer or key. Allow the corner buttons
@@ -76,7 +92,8 @@ async function boot() {
     ready.disconnect();
     start.replaceChildren(document.querySelector('#start-label').content.cloneNode(true));
     if (sound.getAttribute('aria-pressed') === 'true') window.Sound.setOn(false);
-    steadySteering(window.__game.player);
+    installSteering(window.__game.player,window.Split);
+    if (!window.__race.CG.on) window.__online.copyLink = copyCoastInvite;
     styleDrive(window.__game, window.__dbg);
   });
   ready.observe(loading, { attributes: true, attributeFilter: ['class', 'hidden'] });

@@ -1,17 +1,34 @@
 # Sunset Coast
 
-[Play Sunset Coast](https://magenta67.g-datalabs.com/coast/) or [play the original](https://magenta67.g-datalabs.com/). Both versions use the same online rooms. Open Online, select Make a room, then Copy invite link to invite a friend to this version. Players on the original can join with the room code.
+[Play Sunset Coast](https://magenta67.g-datalabs.com/coast/?v=5), [compare the two looks](https://magenta67.g-datalabs.com/coast/compare.html?v=5) or [play the original](https://magenta67.g-datalabs.com/). Both versions use the same online rooms. Open Online, select Make a room, then Copy invite link to invite a friend to this version. Players on the original can join with the room code.
 
-A separate art direction for Magenta '67. From the web root, run `python3 -m http.server 6767 --bind 127.0.0.1`. Open [Sunset Coast](http://127.0.0.1:6767/coast/?v=4) for the preview, [the original game](http://127.0.0.1:6767/) or [the comparison slider](http://127.0.0.1:6767/coast/compare.html). The preview needs HTTP because it fetches the shared page layout.
+From the web root, run `python3 -m http.server 6767 --bind 127.0.0.1`. Open [Sunset Coast](http://127.0.0.1:6767/coast/?v=5), [the original game](http://127.0.0.1:6767/) or [the comparison slider](http://127.0.0.1:6767/coast/compare.html?v=5). The preview needs HTTP because it fetches the shared page layout.
 
-The preview uses its own browser saves under the `sunset-coast:` prefix. It starts with a fresh car and career. The original game keeps its own progress. The preview registers no service worker.
+The preview uses its own browser saves under the `sunset-coast:` prefix. A new player starts with a fresh car and career. Existing Coast saves carry forward. The original game keeps its own progress. The preview registers no service worker. The game link and copied room invites include the release number so they work if the original game's offline cache has an earlier copy of the preview.
 
-- `preview.js` reuses the existing interface and loads its matching game module. It attaches the new visuals when the game becomes ready.
-- `drive.js` sets the instrument panel and day and night colors. `paint.js` wraps the sky illustration around the dome, shades the fastback and adds brushed reflections to asphalt. `palms.js` replaces the near and middle distance models of the street palms.
-- `ink.js` applies outlines, stepped shading and halftone to the rendered world. It uses a full-screen color copy on each frame, including when graphics are set to Balanced or Low. VR and the rear-view mirror skip this pass.
-- `original.webp` and `poster.webp` are gameplay screenshots for `compare.html`. Both use the same position in Bayview, golden hour, chase camera, High graphics, upscaling off and HUD off. The game does not load these comparison images.
-- `coast.css` and `wordmark.svg` style the launch screen, HUD and menus. The preview uses the original control bindings and race logic.
-- `handling.js` removes launch wobble and puddle pull from the driver's steering on asphalt. It keeps the rain grip penalty and reduces the extra loss of steering in deep water. The adjustment depends on the yaw calculations in `Vehicle.drive` from build `828fd23bd5`. After updating the shared game, run `(await import('/coast/check-handling.js')).checkHandling()` in the preview console once the start button appears. This runs the bundled physics on a separate car.
+## How the look works
+
+- `preview.js` reuses the original layout and its matching game module. The preview import map loads the same Three.js build through `three.js` so the cave floor can keep its puddle shader on devices using simple lighting.
+- `drive.js` shares the sun, weather, time of day and the repeating brush texture from `brush.js`. `paint.js` wraps the sky illustration around the dome, shades the fastback and places colored reflections under the car and streetlights.
+- `horizon.js`, `sea.js`, `land.js` and `palms.js` draw the headlands, cloud banks, breaking waves, fields and trees. `bayview.js` fits the two original signs to the cinema walls, marquee and garage roundel.
+- `coast.css`, `wordmark.svg` and the instrument canvas in `drive.js` style the menus and driving displays. `map.js` recolors the base map once. The game still draws the live GPS, vehicles, pins and race route.
+- `traffic.webp` contains 14 stock minimap portraits. Custom colors and cars use the normal photo queue. To rebuild the sheet, sort `Roamers.cast(__game)` by kind then color, append player Shelbys in magenta and `Split.PAINT`, and use `CarIcons.shoot` for each cell in a four-column grid. Update the matching keys in `map.js`.
+- `original.webp` and `poster.webp` are gameplay captures for `compare.html`. Both use the Bayview spawn, golden hour, chase camera, High graphics, upscaling off and HUD off at 1366 × 768. They load only on the comparison page.
+
+## Rendering and controls
+
+- `ink.js` adds the print colors and edge shading to the existing High and upscaling passes. Direct and split-screen views use a framebuffer copy. The mirror gets the colors in its existing pass. VR skips screen-space ink.
+- On High, the first automatic graphics reduction keeps the existing shaders and antialiasing. When the game is still rendering at full size, the 3D target drops to 7/8 on each axis. The HUD stays at full size. The copied smoothness report includes `settings.art` and `settings.artScale` alongside the engine's own resolution setting.
+- `render.js` prepares materials during startup and simplifies reflections. `traffic.js` checks road connectivity, stages the opening drivers and substitutes lighter models for distant roaming cars while drawing. The original simulation still picks their routes and handles collisions.
+- `handling.js` removes launch wobble and puddle pull from both local drivers' steering on asphalt. It keeps the rain grip penalty and limits the extra loss of steering in deep water.
+
+## Checking changes
+
+The hooks target game build `828fd23bd5`. When updating the shared game, check the shader insertion points, the first adaptive graphics step, the steering calculations in `Vehicle.drive` and the Three.js import map.
+
+Once the start button appears, run `(await import('/coast/check-handling.js?v=5')).checkHandling()` in the preview console. The 36 wet-road checks use a separate car and restore the weather. In split-screen, pass `Split.P2` to the same function to check the second driver's controls.
+
+For a repeatable local drive, start the server above and run `node coast/check-drive.mjs` with Chrome and the optional Playwright package available to Node. Use `--rain` for a wet night, `--lite` for the lightest adaptive setting or `--touch` for an emulated landscape phone. The test opens an isolated profile, checks steering, shaders and save separation, then samples 340 frames per road after 20 settling frames. It follows the same camera path on each run. Traffic still varies. These figures exclude loading and the first frames after moving between roads. A touch viewport tests layout and shader selection on the host GPU. Use a physical phone to measure mobile performance.
 
 ## Opening artwork
 

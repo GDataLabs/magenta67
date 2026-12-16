@@ -29,6 +29,15 @@
     a {display:inline-block; color:#1d102c; text-decoration:none; font-weight:900; background:#ffce62; padding:12px 19px; white-space:nowrap; font-style:italic; text-transform:uppercase; transform:skew(-8deg); box-shadow:0 3px #ff5275}
     a:hover {background:#ffe39b}
     @media(max-width:640px){footer,header{flex-wrap:wrap; font-size:14px}header span{font-size:10px} i::before{height:30px;width:30px;font-size:20px}}
+    @media(orientation:landscape) and (max-height:619px){
+      main {width:min(100%,max(420px,calc((100svh - 92px) * 1.77778)))}
+      header,footer {padding:8px 2%; gap:8px; flex-wrap:nowrap}
+      h1 {font-size:19px}
+      header span {font-size:10px}
+      footer {font-size:12px}
+      a {padding:8px 11px; font-size:12px}
+      i::before {height:30px; width:30px; font-size:20px}
+    }
   </style>
 </head>
 <body>
@@ -36,12 +45,12 @@
     <header><h1>Bayview</h1><span>Golden hour · Chase camera</span></header>
     <figure>
       <img src="original.webp" alt="The original street in Bayview with a pale pink sky and twin rows of palms">
-      <img src="poster.webp" alt="The same view with ink outlines, a painted sunset and pink reflections on the road">
+      <img src="poster.webp?v=5" alt="The same street with a Bayview Cinema mural, a painted sunset and pink reflections on the road">
       <strong>Original</strong><strong>Sunset Coast</strong>
       <input type="range" min="0" max="100" value="38" aria-label="Original view percentage" aria-describedby="instructions">
       <i aria-hidden="true"></i>
     </figure>
-    <footer><span id="instructions">Drag the divider to compare the two in-game views.</span><a href="./?v=4">Drive Sunset Coast ›</a></footer>
+    <footer><span id="instructions">Drag the divider to compare the two in-game views.</span><a href="./?v=5">Drive Sunset Coast ›</a></footer>
   </main>
   <script>
     const slider = document.querySelector('input');

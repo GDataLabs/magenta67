@@ -17,8 +17,11 @@
   <link rel="icon" href="favicon.png">
   <link rel="preload" href="coast/bayview.webp" as="image">
   <link rel="preload" as="image" href="coast/cirrus.webp">
-  <link rel="stylesheet" href="coast/coast.css">
-  <script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"./assets/three.module.min.js?v=1a86fc41"}}</script>
+  <link rel="preload" as="image" href="coast/cinema.svg">
+  <link rel="preload" as="image" href="coast/garage.svg">
+  <link rel="stylesheet" href="coast/coast.css?v=5">
+  <script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"./coast/three.js?v=5"}}</script>
+  <link rel="modulepreload" href="coast/three.js?v=5">
 </head>
 <body>
   <div id="loading">
@@ -54,6 +57,6 @@
     </div>
     <template id="start-label">Start driving<svg viewBox="0 0 42 24" aria-hidden="true"><path d="M0 1h8l9 11-9 11H0l9-11z" opacity=".4"/><path d="M12 1h8l9 11-9 11h-8l9-11z" opacity=".7"/><path d="M24 1h8l9 11-9 11h-8l9-11z"/></svg></template>
   </div>
-  <script type="module" src="coast/preview.js?v=4"></script>
+  <script type="module" src="coast/preview.js?v=5"></script>
 </body>
 </html>

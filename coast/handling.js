@@ -1,6 +1,19 @@
+// Split.start builds a fresh player vehicle each time someone joins.
+// Apply the correction to the two local drivers only, leaving AI alone.
+export function installSteering(driver, split) {
+  steadySteering(driver);
+  const start = split.start;
+  split.start = function (...args) {
+    const previous = this.P2;
+    const result = start.apply(this,args);
+    if (this.P2 && this.P2 !== previous) steadySteering(this.P2);
+    return result;
+  };
+}
+
 // The shared Vehicle.drive integrates yaw before stepWorld moves the car.
-// Correct it within the same physics substep, only on the preview player's
-// car. Keep the tyre forces, wheelspin, weather and splash depths intact.
+// Correct it within the same physics substep. Keep the tyre forces,
+// wheelspin, weather and splash depths intact.
 export function steadySteering(car) {
   const drive = car.drive;
   const { smoothstep } = window.THREE.MathUtils;
