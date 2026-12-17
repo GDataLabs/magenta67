@@ -1,8 +1,8 @@
 # Sunset Coast
 
-[Play Sunset Coast](https://magenta67.g-datalabs.com/coast/?v=5), [compare the two looks](https://magenta67.g-datalabs.com/coast/compare.html?v=5) or [play the original](https://magenta67.g-datalabs.com/). Both versions use the same online rooms. Open Online, select Make a room, then Copy invite link to invite a friend to this version. Players on the original can join with the room code.
+[Play Sunset Coast](https://magenta67.g-datalabs.com/coast/?v=6), [compare the two looks](https://magenta67.g-datalabs.com/coast/compare.html?v=6) or [play the original](https://magenta67.g-datalabs.com/). Both versions use the same online rooms. Open Online, select Make a room, then Copy invite link to invite a friend to this version. Players on the original can join with the room code.
 
-From the web root, run `python3 -m http.server 6767 --bind 127.0.0.1`. Open [Sunset Coast](http://127.0.0.1:6767/coast/?v=5), [the original game](http://127.0.0.1:6767/) or [the comparison slider](http://127.0.0.1:6767/coast/compare.html?v=5). The preview needs HTTP because it fetches the shared page layout.
+From the web root, run `python3 -m http.server 6767 --bind 127.0.0.1`. Open [Sunset Coast](http://127.0.0.1:6767/coast/?v=6), [the original game](http://127.0.0.1:6767/) or [the comparison slider](http://127.0.0.1:6767/coast/compare.html?v=6). The preview needs HTTP because it fetches the shared page layout.
 
 The preview uses its own browser saves under the `sunset-coast:` prefix. A new player starts with a fresh car and career. Existing Coast saves carry forward. The original game keeps its own progress. The preview registers no service worker. The game link and copied room invites include the release number so they work if the original game's offline cache has an earlier copy of the preview.
 
@@ -11,24 +11,35 @@ The preview uses its own browser saves under the `sunset-coast:` prefix. A new p
 - `preview.js` reuses the original layout and its matching game module. The preview import map loads the same Three.js build through `three.js` so the cave floor can keep its puddle shader on devices using simple lighting.
 - `drive.js` shares the sun, weather, time of day and the repeating brush texture from `brush.js`. `paint.js` wraps the sky illustration around the dome, shades the fastback and places colored reflections under the car and streetlights.
 - `horizon.js`, `sea.js`, `land.js` and `palms.js` draw the headlands, cloud banks, breaking waves, fields and trees. `bayview.js` fits the two original signs to the cinema walls, marquee and garage roundel.
+- `wildlife.js`, `animal-models.js` and `coats.js` reuse the game's animated joints and instancing. Shared markings line up on both levels of detail. `tracks.js` batches contact shadows. `birds.js` and `marine.js` handle the airborne and underwater flocks.
 - `coast.css`, `wordmark.svg` and the instrument canvas in `drive.js` style the menus and driving displays. `map.js` recolors the base map once. The game still draws the live GPS, vehicles, pins and race route.
 - `traffic.webp` contains 14 stock minimap portraits. Custom colors and cars use the normal photo queue. To rebuild the sheet, sort `Roamers.cast(__game)` by kind then color, append player Shelbys in magenta and `Split.PAINT`, and use `CarIcons.shoot` for each cell in a four-column grid. Update the matching keys in `map.js`.
 - `original.webp` and `poster.webp` are gameplay captures for `compare.html`. Both use the Bayview spawn, golden hour, chase camera, High graphics, upscaling off and HUD off at 1366 × 768. They load only on the comparison page.
+- [Compare the wildlife](https://magenta67.g-datalabs.com/coast/compare.html?v=6#alligator) using ten pairs of in-game close-ups. The files in `wildlife/` use matching camera positions for Coast 5 and Coast 6. Only the selected pair loads.
 
 ## Rendering and controls
 
-- `ink.js` adds the print colors and edge shading to the existing High and upscaling passes. Direct and split-screen views use a framebuffer copy. The mirror gets the colors in its existing pass. VR skips screen-space ink.
+- `ink.js` adds the print colors and edge shading to the existing High and upscaling passes. Direct and split-screen views use a framebuffer copy. On supported iPhones and iPads the main camera shares linear-light shaders with the mirrors. The mirror gets its colors in its existing pass. VR skips screen-space ink.
 - On High, the first automatic graphics reduction keeps the existing shaders and antialiasing. When the game is still rendering at full size, the 3D target drops to 7/8 on each axis. The HUD stays at full size. The copied smoothness report includes `settings.art` and `settings.artScale` alongside the engine's own resolution setting.
 - `render.js` prepares materials during startup and simplifies reflections. `traffic.js` checks road connectivity, stages the opening drivers and substitutes lighter models for distant roaming cars while drawing. The original simulation still picks their routes and handles collisions.
 - `handling.js` removes launch wobble and puddle pull from both local drivers' steering on asphalt. It keeps the rain grip penalty and limits the extra loss of steering in deep water.
+
+## iPhone and iPad graphics
+
+- New Coast saves default to Low with upscaling off. Existing choices remain available in Settings. The 3D view runs without multisampling. A single-sample ink pass softens strong edges using the same four texture samples as the outlines.
+- `three.js` reduces the size of chrome, sky and weather reflections and the lit window masks before upload. Check the PMREM generator's size hook when upgrading the pinned Three build.
+- `mobile.js` packs static scenery colors, normals and texture coordinates within their valid ranges. Vertex positions stay full precision. The engine retains the CPU data and can upload it again when a player returns. The cache starts evicting unused GPU buffers after three seconds and ordinary material textures after 6.5 seconds. It spreads the work across frames.
+- If the graphics context is lost, the local simulation stops until it returns. Coast switches to Low, rebuilds reflections and resets GPU timers. The engine can still reload on Low after four seconds if the browser cannot restore the view. A copied smoothness report includes object counts, releases and losses under `settings.coastCache`. These counts do not measure bytes or driver memory.
 
 ## Checking changes
 
 The hooks target game build `828fd23bd5`. When updating the shared game, check the shader insertion points, the first adaptive graphics step, the steering calculations in `Vehicle.drive` and the Three.js import map.
 
-Once the start button appears, run `(await import('/coast/check-handling.js?v=5')).checkHandling()` in the preview console. The 36 wet-road checks use a separate car and restore the weather. In split-screen, pass `Split.P2` to the same function to check the second driver's controls.
+Once the start button appears, run `(await import('/coast/check-handling.js?v=6')).checkHandling()` in the preview console. The 36 wet-road checks use a separate car and restore the weather. In split-screen, pass `Split.P2` to the same function to check the second driver's controls.
 
 For a repeatable local drive, start the server above and run `node coast/check-drive.mjs` with Chrome and the optional Playwright package available to Node. Use `--rain` for a wet night, `--lite` for the lightest adaptive setting or `--touch` for an emulated landscape phone. The test opens an isolated profile, checks steering, shaders and save separation, then samples 340 frames per road after 20 settling frames. It follows the same camera path on each run. Traffic still varies. These figures exclude loading and the first frames after moving between roads. A touch viewport tests layout and shader selection on the host GPU. Use a physical phone to measure mobile performance.
+
+Use `--wildlife` to visit eight groups of animals. The route targets nearby members of each species because the lighter forest changes where they spawn. Use `--iphone` for the iOS settings at 852 × 393 with touch controls, or `--recover` to also simulate losing and restoring the WebGL context. Set `BROWSER_PATH` to a local Chromium-based browser executable to run the same checks there.
 
 ## Opening artwork
 

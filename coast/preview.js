@@ -1,5 +1,6 @@
-import { styleDrive } from './drive.js?v=5';
-import { installSteering } from './handling.js?v=5';
+import { styleDrive } from './drive.js?v=6';
+import { installSteering } from './handling.js?v=6';
+import { phoneDefaults } from './mobile.js?v=6';
 
 const loading = document.querySelector('#loading');
 const sound = document.querySelector('#sound');
@@ -14,7 +15,7 @@ function isolateSaves() {
   const prefix = 'sunset-coast:';
   const keys = () => Object.keys(disk).filter(k => k.startsWith(prefix));
   Object.defineProperty(window, 'localStorage', { value: {
-    getItem: k => disk.getItem(prefix + k),
+    getItem: k => disk.getItem(prefix + k) ?? (Object.hasOwn(phoneDefaults,k) ? phoneDefaults[k] : null),
     setItem: (k, v) => disk.setItem(prefix + k, v),
     removeItem: k => disk.removeItem(prefix + k),
     get length() { return keys().length; },

@@ -1,14 +1,16 @@
-import { plantPalms } from './palms.js?v=5';
-import { paintWorld, paintSky } from './paint.js?v=5';
-import { brushTexture } from './brush.js?v=5';
-import { paintHorizon } from './horizon.js?v=5';
-import { paintBayview } from './bayview.js?v=5';
-import { paintSea } from './sea.js?v=5';
-import { styleMap } from './map.js?v=5';
-import { paintLand } from './land.js?v=5';
-import { tuneReflections, warmEffects } from './render.js?v=5';
-import { trafficDetail } from './traffic.js?v=5';
-import { installInk } from './ink.js?v=5';
+import { plantPalms } from './palms.js?v=6';
+import { paintWorld, paintSky } from './paint.js?v=6';
+import { brushTexture } from './brush.js?v=6';
+import { paintHorizon } from './horizon.js?v=6';
+import { paintBayview } from './bayview.js?v=6';
+import { paintSea } from './sea.js?v=6';
+import { styleMap } from './map.js?v=6';
+import { paintLand } from './land.js?v=6';
+import { tuneReflections, warmEffects } from './render.js?v=6';
+import { trafficDetail } from './traffic.js?v=6';
+import { installInk } from './ink.js?v=6';
+import { paintWildlife } from './wildlife.js?v=6';
+import { fitPhone } from './mobile.js?v=6';
 
 // A separate palette for the existing day cycle. The weather, fog distances,
 // sun movement, and transitions are still handled by the game's sky clock.
@@ -53,16 +55,20 @@ export function styleDrive(game, debug) {
   const updateSea = paintSea(window.World,window.Waves,debug.SimpleShade,light);
   const updateCar = paintWorld(game, light);
   plantPalms(window.World, window.InstLod, window.Lod, light);
+  const wildlife = paintWildlife(game,debug,light);
   const direct = installInk(game, debug, light.printLight);
   const updateVisibility = tuneReflections(game,debug);
   const traffic = trafficDetail(game,debug);
-  warmEffects(game,debug,direct);
+  updateCar(game.player);
+  fitPhone(game);
+  warmEffects(game,debug,direct,wildlife);
   const render = game.renderParts;
   game.renderParts = function (player) {
     light.printLight.value.set(THREE.MathUtils.smoothstep(game.env.sunDir.y,.28,.79) * (1-Atmos.night), Atmos.night, Atmos.wet);
     light.coastLight.value = Math.min(1,game.env.sun.intensity / 2) * (1 - .75 * Atmos.night);
     updateCar(player);
     updateSea();
+    wildlife.update(game.camera);
     updateVisibility();
     try {
       traffic.prepare();

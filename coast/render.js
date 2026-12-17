@@ -140,13 +140,43 @@ export function tuneReflections(game, { HighSky }) {
 // New objects can first appear while driving. In particular the planes
 // start out translucent and become opaque as they approach the island.
 // Prepare both states against the loaded scene's lights and shadow map.
-export function warmEffects(game, { Upscale, Post, SimpleShade }, direct) {
+export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direct, wildlife) {
   const T = window.THREE;
   const { renderer, scene, camera } = game;
   const previous = renderer.getRenderTarget();
   const geometry = new T.PlaneGeometry();
   geometry.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(12),3));
   const group = new T.Group();
+  // Entering the cabin swaps the windshield material on the original
+  // mesh. The engine warms the added dashboard parts but misses this swap.
+  group.add(new T.Mesh(geometry,Cockpit.mats().glass));
+  // The lightest adaptive mode can start directly on the screen. The
+  // cockpit mirror still needs the linear-light versions of the island.
+  // Stand-ins preserve the live parent, instance flags and attribute layout.
+  const staged = new Set(), batches = [];
+  function stage(o) {
+    if (!o?.material) return;
+    const key = o.material.id*3 + (o.instanceColor ? 2 : o.isInstancedMesh ? 1 : 0);
+    if (staged.has(key)) return;
+    staged.add(key);
+    let proxy;
+    if (o.isInstancedMesh) {
+      proxy = new T.InstancedMesh(o.geometry,o.material,1);
+      if (o.instanceColor) proxy.setColorAt(0,new T.Color());
+      batches.push(proxy);
+    } else if (o.isLineSegments) proxy = new T.LineSegments(o.geometry,o.material);
+    else proxy = new T.Mesh(o.geometry,o.material);
+    group.add(proxy);
+  }
+  for (const mesh of wildlife.warm) stage(mesh);
+  // The spark lines normally appear on the first driving tick.
+  if (window.Scrape && !window.Scrape.ready) window.Scrape.init(game);
+  scene.traverse(o => {
+    const mat = o.material;
+    if (!mat) return;
+    if (o.isLineSegments && mat.vertexColors) stage(o);
+    else if (o.isMesh && /\|coast-(meadow|leaves|palm|sea|wildlife|headlands|body)$/.test(mat.customProgramCacheKey?.())) stage(o);
+  });
   for (const transparent of [false,true]) {
     group.add(new T.Mesh(geometry,new T.MeshLambertMaterial({ vertexColors:true,transparent })));
   }
@@ -193,6 +223,7 @@ export function warmEffects(game, { Upscale, Post, SimpleShade }, direct) {
   } finally {
     renderer.setRenderTarget(previous);
     target.dispose();
+    for (const batch of batches) batch.dispose();
     banks.dispose();
     geometry.dispose();
   }

@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=5';
+import { brush, lightGLSL } from './brush.js?v=6';
 
 // The garage roundel uses the two caps of one cylinder. On the normal
 // cylinder UVs the lettering on the southbound approach is upside down.

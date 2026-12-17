@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=5';
+import { brush, lightGLSL } from './brush.js?v=6';
 
 // The ground has authored weights for grass, woodland, sand, rock and
 // snow. Work with those masks so the same marks follow the hillsides.
@@ -54,7 +54,60 @@ function leaves(sh) {
       #include <opaque_fragment>`);
 }
 
+// The large live-oak groves arrive as triangle soup. The town alone can
+// upload 23.7 MB when it comes into range. Index the repeated vertices
+// once, preserving the exact normals and baked colours at every seam.
+// Keep texture seams as well for the phone's other static scenery batches.
+export function indexScenery(geometry, keepUV) {
+  const T=window.THREE;
+  const {position,normal,color,uv}=geometry.attributes;
+  if (geometry.index || !normal || color?.itemSize!==3) return;
+  const u=keepUV && uv?.array;
+  const p=position.array, n=normal.array, c=color.array, count=position.count;
+  const bits=new Uint32Array(p.buffer,p.byteOffset,p.length);
+  const slots=new Uint32Array(2**Math.ceil(Math.log2(count*1.3)));
+  const mask=slots.length-1;
+  const index=new Uint32Array(count);
+  let size=0;
+  for (let i=0;i<count;i++) {
+    const k=i*3;
+    let slot=(Math.imul(bits[k],73856093)^Math.imul(bits[k+1],19349663)^Math.imul(bits[k+2],83492791))&mask;
+    while (slots[slot]) {
+      const other=slots[slot]-1, j=other*3;
+      if (p[j]===p[k] && p[j+1]===p[k+1] && p[j+2]===p[k+2] &&
+          n[j]===n[k] && n[j+1]===n[k+1] && n[j+2]===n[k+2] &&
+          c[j]===c[k] && c[j+1]===c[k+1] && c[j+2]===c[k+2] &&
+          (!u || (u[other*2]===u[i*2] && u[other*2+1]===u[i*2+1]))) break;
+      slot=(slot+1)&mask;
+    }
+    if (!slots[slot]) {
+      slots[slot]=i+1;
+      index[i]=size++;
+    } else index[i]=index[slots[slot]-1];
+  }
+  if (keepUV && size>count*.84) return;
+  geometry.dispose();
+  if (!u) geometry.deleteAttribute('uv');
+  for (const key of u ? ['position','normal','color','uv'] : ['position','normal','color']) {
+    const stride=key==='uv' ? 2 : 3;
+    const src=geometry.attributes[key].array, packed=new Float32Array(size*stride);
+    let next=0;
+    for (let i=0; i<count; i++) {
+      if (index[i]!==next) continue;
+      const j=stride*next++, k=stride*i;
+      packed[j]=src[k]; packed[j+1]=src[k+1];
+      if (stride===3) packed[j+2]=src[k+2];
+    }
+    geometry.setAttribute(key,new T.BufferAttribute(packed,stride));
+  }
+  geometry.setIndex(new T.BufferAttribute(size<65535 ? new Uint16Array(index) : index,1));
+}
+
 export function paintLand(scene, props, light) {
+  for (const {hi,mesh,box} of window.Lod.list) {
+    // These untextured trees never sample the placeholder UVs.
+    if (box && !mesh.material.map && mesh.material.customProgramCacheKey?.().endsWith('/oakSee')) indexScenery(hi,false);
+  }
   const terrain = new Set();
   scene.traverse(o => {
     if (o.geometry?.attributes?.aMatA && o.material?.customProgramCacheKey?.().startsWith('ground-terrain-v3')) {

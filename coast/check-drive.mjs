@@ -4,13 +4,20 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const touch = process.argv.includes('--touch');
+const recover = process.argv.includes('--recover');
+const iphone = recover || process.argv.includes('--iphone');
+const touch = iphone || process.argv.includes('--touch');
 const rain = process.argv.includes('--rain');
 const lite = process.argv.includes('--lite');
-const browser = await chromium.launch({ channel:'chrome', args:['--mute-audio'] });
+const wildlife = process.argv.includes('--wildlife');
+const browser = await chromium.launch({
+  ...(process.env.BROWSER_PATH ? { executablePath:process.env.BROWSER_PATH } : { channel:'chrome' }),
+  args:['--mute-audio']
+});
 try {
   const page = await browser.newPage({
-    viewport: touch ? { width:844, height:390 } : { width:1534, height:796 },
+    viewport: iphone ? {width:852,height:393} : touch ? { width:844, height:390 } : { width:1534, height:796 },
+    ...(iphone ? { userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Mobile/15E148 Safari/604.1' } : {}),
     deviceScaleFactor: touch ? 3 : 2, isMobile:touch, hasTouch:touch, serviceWorkers:'block'
   });
   const errors = [];
@@ -21,15 +28,16 @@ try {
     }
   });
   await page.route('**/api/shop*', route => route.fulfill({json:{ enabled:false }}));
-  await page.addInitScript(({ touch, lite }) => {
+  await page.addInitScript(({ touch, lite, iphone }) => {
     const cast = ['Aqua','Ty','Mo','Dev','Dot Brennan','Lou Castellano','Vic Haddad','June Okafor',
       'Rex Delgado','Pearl Whitaker','Sal Moreno','Ivy Lindqvist'];
     const prefs = { gfx:touch ? 'balanced' : 'high', ups:'auto', lite:lite ? 8 : 0,
       tod2:'golden', wx2:'clear', roam:'few', 'roam-cast':JSON.stringify(cast) };
+    if (iphone) { delete prefs.gfx; delete prefs.ups; delete prefs.lite; }
     for (const [k,v] of Object.entries(prefs)) localStorage.setItem('sunset-coast:m67-'+k,v);
     localStorage.setItem('m67-gfx','original-save-sentinel');
     Object.defineProperty(navigator,'getGamepads',{ value:() => [] });
-  },{ touch, lite });
+  },{ touch, lite, iphone });
   await page.goto('http://127.0.0.1:6767/coast/',{ timeout:90000 });
   await page.waitForSelector('#loading.ready',{ timeout:120000 });
   const tests = await page.evaluate(async () => {
@@ -40,23 +48,89 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForSelector('body.driving');
   await page.waitForSelector('#loading',{ state:'hidden' });
-  const result = await page.evaluate(async rain => {
+  if (iphone) {
+    const initial = await page.evaluate(() => {
+      const {gfx,ups,lite,coastCache} = Hitch.settings();
+      return [gfx,ups,lite,coastCache.losses,__game.renderer.getContext().getContextAttributes().antialias];
+    });
+    assert.deepEqual(initial,['low','off',8,0,false]);
+  }
+  if (recover) {
+    const state = await page.evaluate(async () => {
+      const g=__game, r=g.renderer, canvas=r.domElement;
+      const lost=r.getContext().getExtension('WEBGL_lose_context');
+      if (!lost) throw Error('The test browser does not allow forced context loss');
+      const start=Hitch.s.id, sky=g.scene.environment, pos=g.player.pos.clone();
+      const event=name=>new Promise(resolve=>canvas.addEventListener(name,resolve,{once:true}));
+      const interrupted=event('webglcontextlost'), restored=event('webglcontextrestored');
+      lost.loseContext();
+      await interrupted;
+      const t=g.t;
+      await new Promise(resolve=>setTimeout(resolve,750));
+      if (t!==g.t) throw Error('Car kept moving while the view was unavailable');
+      lost.restoreContext();
+      await restored;
+      g.forceInput={throttle:1,steer:0,brake:0};
+      try {
+        const wait=performance.now();
+        while (g.t<t+1.5 && performance.now()-wait<20000) await new Promise(requestAnimationFrame);
+        return [Hitch.s.id===start,sky!==g.scene.environment,Hitch.settings().coastCache.losses,
+          !g.ctxLost,g.player.pos.distanceTo(pos)>1,r.info.render.calls>0,r.getContext().getError()];
+      } finally { g.forceInput=null; }
+    });
+    assert.deepEqual(state,[true,true,1,true,true,true,0]);
+  }
+  const result = await page.evaluate(async ({rain,wildlife}) => {
     const g = window.__game, p = g.player, r = g.renderer;
     const gl = r.getContext(), gpu = gl.getExtension('WEBGL_debug_renderer_info');
-    const routes = [
+    const bodies = [];
+    for (const species of CRITTERS.species) {
+      for (const rig of Object.values(species.parts)) {
+        for (const set of rig.sets) {
+          for (const part of CRITTERS.meshes(set)) bodies.push(part);
+        }
+      }
+    }
+    for (const part of Object.values(Gators.parts).flat()) bodies.push(part.im || part);
+    bodies.push(SheepDog.mesh);
+    const coats = bodies.every(mesh => {
+      const {position,color,coastPrint} = mesh.geometry.attributes;
+      return mesh.material.name==='Coast wildlife' && mesh.instanceColor &&
+        position.count===color.count && coastPrint?.count===position.count &&
+        position.array.every(Number.isFinite) && color.array.every(Number.isFinite);
+    });
+    const birds = Crows.body.material.name==='Coast birds';
+    const marine = Atlantis.fish.material.customProgramCacheKey().endsWith('|coast-marine-fish') &&
+      Atlantis.jelly.material.customProgramCacheKey().endsWith('|coast-jellies');
+    const routes = wildlife ? [
+      ['Meadow horses','horse',-177,8,.16], ['Farm horses','horse',-477,-46,-1.9],
+      ['Deer','deer',203,-322,1.68], ['Bighorns','bighorn',296,1,2.2], ['Bears','polar',126,-1259,2],
+      ['Iguanas','iguana',66,1205,2.65], ['Possums','possum',-1071,154,1.4], ['Alligators','gator',-1282,-187,2.97]
+    ] : [
       ['Bayview','main',.94,.34], ['Coastal road','coast',.003,.059],
       ['Windmill Farm','farm',.15,.71], ['Dune Coast','coast',.155,.232]
     ];
     const update = g.update, end = Hitch.end;
     if (rain) { g.setWeather('rain'); g.setLighting('night'); }
+    else if (wildlife) g.setLighting('day');
     const frames = 340, warm = 20, rows = [];
     g.forceInput = { throttle:.4, steer:0, brake:0 };
     try {
-      for (const [place,id,start,finish] of routes) {
-        const samples = World.roads.find(road => road.id === id).samples;
+      for (const [place,id,a,b,angle] of routes) {
+        // Tree density changes the clearings where animals spawn. Aim at
+        // the closest member of the requested species on this island.
+        const herd = wildlife && (id==='gator' ? Gators.list : CRITTERS.species.find(sp=>sp.id===id)?.list);
+        if (wildlife && !herd?.length) throw Error('No wildlife for '+place);
+        const distance = v => (v.x-a)**2+(v.z-b)**2;
+        const target = wildlife && herd.reduce((x,y) => distance(x)<distance(y) ? x : y);
+        const samples = wildlife ? Array.from({length:241},(_,i) => {
+          const d=.42*i-67, x=target.x+Math.sin(angle)*d, z=target.z+Math.cos(angle)*d;
+          return {x, z, y:window.__moon.groundHeight(x,z)};
+        }) : World.roads.find(road => road.id === id).samples;
+        const [start,finish] = wildlife ? [0,1] : [a,b];
         const direction = Math.sign(finish-start);
         const times = [];
-        let i = 0, last = performance.now(), triangles = 0;
+        let i = 0, last = performance.now(), triangles = 0, near = 0;
         // Every build gets the same sequence of road positions, regardless
         // of refresh rate. Leave cameras, weather, traffic and rendering on.
         g.update = function () {
@@ -78,6 +152,7 @@ try {
             if (i >= warm) {
               times.push(now-last);
               triangles += r.info.render.triangles;
+              if (wildlife && herd.some(a => (a.x-p.pos.x)**2+(a.z-p.pos.z)**2 < 45**2)) near++;
             }
             last = now;
             end.call(this);
@@ -86,7 +161,7 @@ try {
         });
         times.sort((a,b) => a-b);
         const percentile = q => +times[Math.floor(times.length*q)].toFixed(2);
-        rows.push({ place, median:percentile(.5), p99:percentile(.99), worst:+times.at(-1).toFixed(2),
+        rows.push({ place, ...(wildlife ? {near} : {}), median:percentile(.5), p99:percentile(.99), worst:+times.at(-1).toFixed(2),
           over45:times.filter(n => n >= 45).length, triangles:Math.round(triangles/frames),
           scale:Res.scale, lite:Lite.level });
       }
@@ -95,14 +170,22 @@ try {
       Hitch.end = end;
       g.forceInput = null;
     }
-    return { rows, gpu:gl.getParameter(gpu ? gpu.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+    return { rows, coats, birds, marine, gpu:gl.getParameter(gpu ? gpu.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
       gl:gl.getError(), frameErrors:g.frameErrs || 0, painted:!!g.env.sky.material.uniforms.cirrus,
-      shaded:!!__dbg.Post.mat.uniforms.printLight, programs:__dbg.SimpleShade.bad.length };
-  },rain);
-  console.log(result.gpu, rain ? 'Night rain' : 'Golden hour', 'Frame times in ms');
+      shaded:!!__dbg.Post.mat.uniforms.printLight, programs:__dbg.SimpleShade.bad.length,
+      cache:Hitch.settings().coastCache };
+  },{rain,wildlife});
+  console.log(result.gpu, rain ? 'Night rain' : wildlife ? 'Day' : 'Golden hour', 'Frame times in ms');
   console.table(result.rows);
   assert.deepEqual(errors,[]);
   assert.ok(result.painted && result.shaded);
+  assert.ok(result.coats && result.birds && result.marine, 'Wildlife artwork missing');
+  if (wildlife) assert.ok(result.rows.every(row => row.near>0), 'A route missed the animals');
+  if (iphone) {
+    assert.ok(result.cache.released>0,'Offscreen resources stayed allocated');
+    assert.equal(result.cache.losses,Number(recover));
+    console.log('Coast GPU cache', result.cache);
+  }
   assert.equal(result.frameErrors + result.gl + result.programs,0);
   const saved = await page.context().storageState();
   assert.equal(saved.origins[0].localStorage.find(k => k.name === 'm67-gfx')?.value,'original-save-sentinel');

@@ -43,7 +43,6 @@ const ink = `
 `;
 
 // For a render target, estimate perceived contrast directly in linear light.
-// The four taps are used only for line weight, never for the paint colour.
 const hdr = `
   float keyLight(vec3 c) {
     float v = max(0., density(c));
@@ -54,6 +53,23 @@ const hdr = `
     vec2 x = vec2(stepPx.x,0.), y = vec2(0.,stepPx.y);
     vec4 n = vec4(keyAt(img,uv-x),keyAt(img,uv+x),keyAt(img,uv-y),keyAt(img,uv+y));
     return stroke(keyLight(center)*1.12,n*1.12);
+  }
+`;
+
+// The phone has no multisample buffer. Reuse the four outline samples
+// to soften stair steps at strong edges, leaving flat paint untouched.
+// Limit the contribution of bright glints in the linear-light buffer.
+const phoneEdge = `
+  float coastSmooth(inout vec3 c, vec2 p) {
+    vec2 x=vec2(1./res.x,0.), y=vec2(0.,1./res.y);
+    vec3 a=hdrIn(p-x), b=hdrIn(p+x), d=hdrIn(p-y), e=hdrIn(p+y);
+    vec4 n=vec4(keyLight(a),keyLight(b),keyLight(d),keyLight(e));
+    float edge=stroke(keyLight(c)*1.12,n*1.12);
+    float contrast=max(max(n.x,n.y),max(n.z,n.w))-min(min(n.x,n.y),min(n.z,n.w));
+    vec3 hi=c+vec3(1.);
+    vec3 avg=(min(hi,a)+min(hi,b)+min(hi,d)+min(hi,e))*.25;
+    c=mix(c,avg,.46*smoothstep(.08,.42,contrast));
+    return edge*.78;
   }
 `;
 
@@ -80,7 +96,7 @@ export function installInk(game, { Post, Upscale }, printLight) {
   Hitch.settings = function () {
     const report = settings.call(this);
     if (report) {
-      report.art = 'Sunset Coast 5';
+      report.art = 'Sunset Coast 6';
       report.artScale = Post.enabled && !Upscale.on() && !window.Split.on && !window.VR.on
         ? Math.round(100*inkScale()) : 100;
     }
@@ -92,11 +108,12 @@ export function installInk(game, { Post, Upscale }, printLight) {
   const mat = Post.mat;
   mat.uniforms.maxBlur.value = 0;
   mat.uniforms.printLight = printLight;
+  const linear = game.renderer.coastLinear;
   mat.fragmentShader = ink + hdr + mat.fragmentShader
-    .replace('vec3 c = hdrIn(uv0);','vec3 c = hdrIn(uv0); vec3 center = c;')
-    .replace(output, output + `
-    float line = hdrEdge(tDiffuse, uv0, vec2(max(1.,res.y/865.))/res,center);
-    gl_FragColor.rgb = printColor(gl_FragColor.rgb, line);`);
+    .replace('void main()', (linear ? phoneEdge : '') + 'void main()')
+    .replace('vec3 c = hdrIn(uv0);', 'vec3 c = hdrIn(uv0); float line = ' + (linear
+      ? 'coastSmooth(c,uv0);' : 'hdrEdge(tDiffuse, uv0, vec2(max(1.,res.y/865.))/res,c);'))
+    .replace(output, output + '\n    gl_FragColor.rgb = printColor(gl_FragColor.rgb, line);');
   mat.needsUpdate = true;
 
   // RCAS has already fetched all five taps at output resolution.
@@ -125,6 +142,7 @@ export function installInk(game, { Post, Upscale }, printLight) {
   // Direct and split-screen rendering have no intermediate colour target.
   const size = new T.Vector2();
   const frame = { value: null };
+  let phoneTarget;
   const screen = new T.Scene();
   const material = new T.ShaderMaterial({
     uniforms: { frame, size: { value: size }, printLight },
@@ -151,6 +169,23 @@ export function installInk(game, { Post, Upscale }, printLight) {
     const draw = path.render;
     path.render = function (...args) {
       const direct = path !== Post || !(Post.enabled || Upscale.on());
+      // One single-sample target replaces a screen copy and lets Three
+      // share all the world's shader programs with the cockpit mirrors.
+      if (linear && direct && path===Post) {
+        const r = game.renderer;
+        r.getDrawingBufferSize(size);
+        if (!size.x || !size.y) return;
+        phoneTarget ??= new T.WebGLRenderTarget(size.x,size.y,{type:T.HalfFloatType});
+        phoneTarget.setSize(size.x,size.y);
+        const u = mat.uniforms;
+        u.tDiffuse.value=phoneTarget.texture;
+        u.res.value.copy(size);
+        u.warm.value=game.env.L.warm ?? .35;
+        r.setRenderTarget(phoneTarget);
+        try { r.render(...args); } finally { r.setRenderTarget(null); }
+        r.render(Post.qScene,Post.qCam);
+        return;
+      }
       if (path === Post && Post.enabled && !Upscale.on()) {
         const rt = Post.ensureRT();
         game.renderer.getDrawingBufferSize(size).multiplyScalar(inkScale()).round();

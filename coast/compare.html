@@ -12,10 +12,18 @@
     body {background:#18102a; color:#fff4d9; font: 600 16px Archivo, sans-serif; margin:0; min-height:100svh; display:grid; place-items:center}
     main {width:min(100%, max(78vw, 150svh), 1640px)}
     @media (min-height:620px) and (orientation:landscape){ main {width:min(100%, calc((100svh - 152px) * 1.778), 1640px)} }
-    header, footer {padding:16px 3%; display:flex; align-items:center; justify-content:space-between; gap:12px}
-    h1 {font:italic 900 clamp(20px, 3vw, 34px) Archivo, sans-serif; margin:0; text-transform:uppercase; letter-spacing:-.03em}
-    header span {font-size:12px; text-transform:uppercase; letter-spacing:.1em; color:#ffc661}
-    figure {margin:0; position:relative; --cut:38%; isolation:isolate}
+    header, footer {padding:14px 3%; display:flex; align-items:center; justify-content:space-between; gap:12px}
+    h1 {font:italic 900 clamp(20px, 3vw, 34px) Archivo,sans-serif; margin:0; text-transform:uppercase; letter-spacing:-.03em; position:relative}
+    h1::after {content:''; display:inline-block; width:.26em; height:.26em; margin:0 .15em .23em .5em; border:solid #ffce62; border-width:0 3px 3px 0; transform:rotate(45deg)}
+    select {position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font:600 16px Archivo,sans-serif}
+    header p {font-size:12px; text-transform:uppercase; letter-spacing:.1em; color:#ffce62; margin:0 auto 0 6px}
+    nav {display:flex; align-items:center; gap:14px; font-variant-numeric:tabular-nums; font-size:13px; letter-spacing:.08em}
+    button {display:grid; place-items:center; width:43px; height:40px; padding:0; cursor:pointer; border:1px solid #ffdfd145; color:inherit; background:#382056; transform:skew(-8deg)}
+    button svg {width:21px; transform:skew(8deg)}
+    button:first-child svg {transform:skew(8deg) scaleX(-1)}
+    button:hover,button:active {background:#ec1163}
+    figure {margin:0; position:relative; aspect-ratio:1366/768; --cut:38%; isolation:isolate; background:#211333}
+    figure[aria-busy=true]::after {content:'Loading…'; position:absolute; bottom:4%; right:3%; font-size:14px; background:#201130dd; padding:5px 10px}
     img {display:block; width:100%; pointer-events:none}
     img + img {position:absolute; inset:0; clip-path:inset(0 0 0 var(--cut))}
     strong {position:absolute; top:4%; left:3%; padding:5px 10px; font-weight:850; letter-spacing:.06em; background:#201130dd; text-transform:uppercase; font-size:clamp(10px,1.3vw,16px)}
@@ -26,52 +34,144 @@
     i {position:absolute; inset:0; pointer-events:none; --grip:28px}
     i::after {content:''; position:absolute; inset:0 auto 0 clamp(1.5px,var(--cut),100% - 1.5px); width:3px; background:#fff4d9; transform:translateX(-50%); box-shadow:0 0 8px #150c2a}
     i::before {content:'‹  ›'; display:grid; place-items:center; position:absolute; z-index:1; left:clamp(var(--grip),var(--cut),100% - var(--grip)); top:50%; transform:translate(-50%,-50%); background:#fff4d9; color:#211333; height:42px; width:42px; border-radius:50%; font:900 24px Archivo,sans-serif; box-shadow:0 2px 8px #18082977}
-    input:focus-visible + i::before, a:focus-visible {outline:3px solid #ff337d; outline-offset:3px}
+    figure:not([data-scene=bayview]) i::before {top:81%}
+    input:focus-visible + i::before, a:focus-visible, button:focus-visible, h1:focus-within {outline:3px solid #ff337d; outline-offset:3px}
     a {display:inline-block; color:#1d102c; text-decoration:none; font-weight:900; background:#ffce62; padding:12px 19px; white-space:nowrap; font-style:italic; text-transform:uppercase; transform:skew(-8deg); box-shadow:0 3px #ff5275}
     a:hover {background:#ffe39b}
-    @media(max-width:640px){footer,header{flex-wrap:wrap; font-size:14px}header span{font-size:10px}}
+    @media(max-width:640px){
+      footer,header{flex-wrap:wrap; font-size:14px}
+      header{gap:4px 8px}
+      header p{order:3; width:100%; font-size:10px; margin:0}
+      nav{gap:8px; font-size:11px}
+      button{width:36px}
+      footer a{font-size:13px; padding:11px 13px}
+    }
+    @media(max-width:640px) and (orientation:portrait) {
+      header{display:grid; grid-template-columns:1fr auto}
+      header p{grid-row:2}
+      nav{grid-area:1/2/3/3}
+      footer{flex-direction:column; text-align:center; gap:18px}
+      footer a{width:min(92%,280px); padding:14px; font-size:15px}
+    }
+    @media(max-width:360px) {
+      h1{font-size:17px}
+      nav{gap:5px}
+    }
     @media(max-width:640px),(orientation:landscape) and (max-height:619px){
       i {--grip:22px}
       i::before {height:30px; width:30px; font-size:20px}
     }
     @media(orientation:landscape) and (max-height:619px){
-      main {width:min(100%,max(420px,calc((100svh - 92px) * 1.77778)))}
-      header,footer {padding:8px 2%; gap:8px; flex-wrap:nowrap}
+      main {width:min(100%,calc((100svh - 100px) * 1.77778))}
+      header,footer {padding:7px 2%; gap:8px; flex-wrap:nowrap}
       h1 {font-size:19px}
-      header span {font-size:10px}
+      header p {font-size:10px; margin:0 auto; order:0; width:auto}
+      nav{gap:8px; font-size:11px}
+      button{width:36px; height:34px}
       footer {font-size:12px}
       a {padding:8px 11px; font-size:12px}
     }
+    @media(orientation:landscape) and (max-height:365px) {header p {display:none}}
   </style>
 </head>
 <body>
   <main>
-    <header><h1>Bayview</h1><span>Golden hour · Chase camera</span></header>
-    <figure>
-      <img src="original.webp" alt="The original street in Bayview with a pale pink sky and twin rows of palms">
-      <img src="poster.webp?v=5" alt="The same street with a Bayview Cinema mural, a painted sunset and pink reflections on the road">
+    <header>
+      <h1><span id="scene" aria-live="polite">Bayview</span><select aria-label="Choose a scene"></select></h1>
+      <p id="place"></p>
+      <nav aria-label="Browse scenes">
+        <button aria-label="Previous scene"><svg aria-hidden="true" viewBox="0 0 30 24"><path fill="currentColor" d="M0 1h8l9 11-9 11H0l9-11z" opacity=".4"/><path fill="currentColor" d="M12 1h8l9 11-9 11h-8l9-11z"/></svg></button>
+        <span id="count"></span>
+        <button aria-label="Next scene"><svg aria-hidden="true" viewBox="0 0 30 24"><path fill="currentColor" d="M0 1h8l9 11-9 11H0l9-11z" opacity=".4"/><path fill="currentColor" d="M12 1h8l9 11-9 11h-8l9-11z"/></svg></button>
+      </nav>
+    </header>
+    <figure aria-busy="true">
       <strong>Original</strong><strong>Sunset Coast</strong>
       <input type="range" min="0" max="100" value="38" aria-label="Original view percentage" aria-describedby="instructions">
       <i aria-hidden="true"></i>
     </figure>
-    <footer><span id="instructions">Drag the divider to compare the two in-game views.</span><a href="./?v=5">Drive Sunset Coast ›</a></footer>
+    <footer><span id="instructions" role="status">Drag the divider to compare.</span><a href="./?v=6">Drive Sunset Coast ›</a></footer>
   </main>
   <script>
     const slider = document.querySelector('input');
     const frame = slider.parentElement;
     const [original, coast] = frame.querySelectorAll('strong');
+    const scenes = [
+      ['bayview','Bayview','Golden hour · Chase camera','A pale pink sky above a palm-lined street','A sunset over Bayview Cinema with pink reflections on the road'],
+      ['alligator','Alligator','Gator Bayou','Dark green skin','Jade armor, navy tail bands and amber eyes'],
+      ['horse','Horse','Golden Meadows','A chestnut with a short dark mane','A swept mane, dark stockings and gold dapples'],
+      ['deer','Deer','Pinecrest Pass','A brown buck among the pines','A russet coat with cream spots and golden antlers'],
+      ['sheep','Sheep','Windmill Farm','A sheep with a box-shaped head','Curled wool, a pink collar and a brass bell'],
+      ['bear','Polar bear','Frostpeak Isle','A cream coat and narrow face','A rounded muzzle, violet shadows and blue eyes'],
+      ['gull','Gull','Leviathan Reef','A pair of triangular wings','Black flight feathers, a gold beak and a cream breast'],
+      ['turtle','Sea turtle','Leviathan Reef','An olive shell in the lagoon','Turquoise shell plates and curved flippers'],
+      ['iguana','Iguana','Cinder Isle','Bright green skin','Turquoise stripes, gold spots and a two-tone crest'],
+      ['ram','Bighorn ram','Sunset Canyon','A brown ram with tan horns','A chestnut coat, a shaggy beard and ridged gold horns'],
+      ['possum','Possum','Gator Bayou','A mottled gray coat','A plum coat, a pink nose and long whiskers']
+    ];
+    const menu = document.querySelector('select');
+    const help = document.querySelector('#instructions');
+    const number = n => String(n).padStart(2,'0');
+    for (const [id,title] of scenes) menu.add(new Option(title,id));
+    menu.onchange = () => { location.hash=menu.value; };
+    document.querySelectorAll('button').forEach((button,i) => {
+      button.onclick = () => {
+        const n = (menu.selectedIndex + (i ? 1 : -1) + scenes.length) % scenes.length;
+        location.hash=scenes[n][0];
+      };
+    });
+
+    // Decode both views offscreen. A slow response for the previous scene
+    // must never replace one side after the visitor moves to the next.
+    let request = 0;
+    async function showScene() {
+      const token = ++request;
+      const key = location.hash==='#wildlife' ? 'alligator' : location.hash.slice(1);
+      const i = Math.max(0,scenes.findIndex(([id])=>id===key));
+      const [id,title,place,before,after] = scenes[i];
+      menu.selectedIndex=i;
+      frame.setAttribute('aria-busy','true');
+      const pair = i ? ['5','6'].map(v=>'wildlife/'+id+'-'+v+'.webp') : ['original.webp','poster.webp?v=6'];
+      const labels = i ? ['Coast 5','Coast 6'] : ['Original','Sunset Coast'];
+      const images = pair.map((src,index) => {
+        const img = new Image();
+        img.alt = [title,labels[index],index ? after : before].join(' · ');
+        img.src = src;
+        return img;
+      });
+      try {
+        await Promise.all(images.map(img=>img.decode()));
+        if (token!==request) return;
+        frame.querySelectorAll('img').forEach(img=>img.remove());
+        frame.prepend(...images);
+        document.querySelector('#scene').textContent=title;
+        document.querySelector('#place').textContent=place;
+        document.querySelector('#count').textContent=number(i+1)+' / '+number(scenes.length);
+        document.title=title+" · Magenta '67";
+        [original.textContent,coast.textContent]=labels;
+        slider.setAttribute('aria-label',title+' · '+labels[0]+' percentage');
+        help.textContent=i ? 'Drag to compare in-game close-ups.' : 'Drag the divider to compare.';
+        frame.dataset.scene=id;
+        compare();
+      } catch {
+        if (token===request) help.textContent='Could not load '+title+'. Try another scene or reload.';
+      } finally {
+        if (token===request) frame.setAttribute('aria-busy','false');
+      }
+    }
     function compare() {
       const percent = slider.valueAsNumber;
       const x = frame.clientWidth * percent / 100;
       original.style.visibility = x > original.offsetLeft + original.offsetWidth + 4 ? 'visible' : 'hidden';
       coast.style.visibility = x < coast.offsetLeft - 4 ? 'visible' : 'hidden';
       frame.style.setProperty('--cut', percent + '%');
-      slider.setAttribute('aria-valuetext', percent + '% original, ' + (100 - percent) + '% Sunset Coast');
+      slider.setAttribute('aria-valuetext', percent + '% '+original.textContent+', ' + (100 - percent) + '% '+coast.textContent);
     }
     slider.addEventListener('input', compare);
     window.addEventListener('resize', compare);
     document.fonts.ready.then(compare);
-    compare();
+    window.addEventListener('hashchange',showScene);
+    showScene();
   </script>
 </body>
 </html>
