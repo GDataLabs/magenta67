@@ -1,4 +1,4 @@
-import { styleDrive } from './drive.js?v=6';
+import { styleDrive } from './drive.js?v=6.1';
 import { installSteering } from './handling.js?v=6';
 import { phoneDefaults } from './mobile.js?v=6';
 

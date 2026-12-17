@@ -10,15 +10,16 @@ const touch = iphone || process.argv.includes('--touch');
 const rain = process.argv.includes('--rain');
 const lite = process.argv.includes('--lite');
 const wildlife = process.argv.includes('--wildlife');
+const handheld = !touch && process.argv.includes('--handheld');
 const browser = await chromium.launch({
   ...(process.env.BROWSER_PATH ? { executablePath:process.env.BROWSER_PATH } : { channel:'chrome' }),
   args:['--mute-audio']
 });
 try {
   const page = await browser.newPage({
-    viewport: iphone ? {width:852,height:393} : touch ? { width:844, height:390 } : { width:1534, height:796 },
+    viewport: handheld ? {width:1920,height:1200} : iphone ? {width:852,height:393} : touch ? { width:844, height:390 } : { width:1534, height:796 },
     ...(iphone ? { userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Mobile/15E148 Safari/604.1' } : {}),
-    deviceScaleFactor: touch ? 3 : 2, isMobile:touch, hasTouch:touch, serviceWorkers:'block'
+    deviceScaleFactor: handheld ? 1 : touch ? 3 : 2, isMobile:touch, hasTouch:touch, serviceWorkers:'block'
   });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -177,6 +178,62 @@ try {
   },{rain,wildlife});
   console.log(result.gpu, rain ? 'Night rain' : wildlife ? 'Day' : 'Golden hour', 'Frame times in ms');
   console.table(result.rows);
+  if (handheld) {
+    const visual = await page.evaluate(() => {
+      // Both maps use this image underneath the GPS, labels and live icons.
+      const map = World.minimapImage;
+      const pixels = map.getContext('2d').getImageData(0,0,map.width,map.height).data;
+      let green = 0;
+      for (let i=0; i<pixels.length; i+=4) {
+        if (pixels[i+1] > Math.max(pixels[i],pixels[i+2])+25) green++;
+      }
+      const g = __game, p = g.player, cam = g.camera, gl = g.renderer.getContext();
+      g.debugHold = true;
+      g.setWeather('clear');
+      g.setLighting('sunset');
+      g.snapCam = true;
+      for (let i=0; i<24; i++) {
+        p.pos.set(-407,3060,-368);
+        p.onGround = false;
+        g.update(1/60);
+      }
+      cam.position.set(-407,3065,-368);
+      cam.fov = 58;
+      cam.updateProjectionMatrix();
+      const stars = g.env.sky.material.uniforms.stars;
+      const width = 1200, height = 720, patch = 12;
+      const read = () => {
+        g.render();
+        const data = new Uint8Array(width*height*4);
+        const x = (gl.drawingBufferWidth-width)/2, y = (gl.drawingBufferHeight-height)/2;
+        gl.readPixels(x,y,width,height,gl.RGBA,gl.UNSIGNED_BYTE,data);
+        return data;
+      };
+      // Count small patches with a bright star, independent of its size.
+      // Subtract the same frame with the stars off to exclude clouds.
+      const patches = (scale,yaw) => {
+        Res.set(scale);
+        cam.rotation.set(.75,yaw,0,'YXZ');
+        const level = stars.value, on = read();
+        stars.value = 0;
+        const off = read();
+        stars.value = level;
+        const lit = new Set();
+        for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
+          const i = 4*(y*width+x);
+          if (on[i+1]-off[i+1] > 100) lit.add(Math.floor(y/patch)*(width/patch) + Math.floor(x/patch));
+        }
+        return lit.size;
+      };
+      __dbg.Upscale.set('auto');
+      return {green:green/(map.width*map.height), full:patches(1,0),
+        scaled:[0,.0005,.001].map(yaw=>patches(.55,yaw)), gl:gl.getError()};
+    });
+    console.log('Handheld map and orbit',visual);
+    assert.ok(visual.green > .04,'Meadows missing from the island map');
+    assert.ok(visual.full > 100 && Math.min(...visual.scaled) >= .8*visual.full,'Stars lost at reduced resolution');
+    assert.equal(visual.gl,0);
+  }
   assert.deepEqual(errors,[]);
   assert.ok(result.painted && result.shaded);
   assert.ok(result.coats && result.birds && result.marine, 'Wildlife artwork missing');

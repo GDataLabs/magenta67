@@ -35,8 +35,9 @@ function stockIcons(game, icons) {
   }
 }
 
-// Print the base map once. The GPS, route, other racers, pins and names
-// are separate live layers, so their colours and contrast stay intact.
+// Tint the base map once. The same image contains hill shading, roads
+// and bridges, so a hard colour cutoff can break a route or turn half
+// an island purple. Keep the original gradients and bright line colours.
 function printMap(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -46,14 +47,16 @@ function printMap(canvas) {
   const pixels = img.data;
   for (let i=0; i<pixels.length; i+=4) {
     const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
-    const green = g > r*.94 && b < .9*g;
-    const ocean = b > r+18 && g > r+6 && b > g;
-    // Retain the roads and the special colours for decks and tunnels.
-    if ((r > 228 && g > 199) || g > 228 || (r > 200 && g < 155)) continue;
-    const ink = (r+2*g+b)/1020;
-    pixels[i] = ocean ? 28+32*ink : green ? 41+99*ink : 52+124*ink;
-    pixels[i+1] = ocean ? 68+115*ink : green ? 28+69*ink : 28+80*ink;
-    pixels[i+2] = ocean ? 125+82*ink : green ? 65+93*ink : 68+84*ink;
+    const shade = 255 - Math.max(r,g,b);
+    const tint = Math.min(1,shade/12);
+    // Push cyan towards the open sea, green towards mint and ochre
+    // towards coral. Near-neutral snow and shadows take a violet tint.
+    const water = Math.max(0,Math.min(g-r,5*(b-g)));
+    const grass = Math.max(0,g-Math.max(r,b));
+    const sand = Math.max(0,Math.min(r-g,g-b));
+    pixels[i]   = r + tint*(.09*shade - 1.25*water - .9*grass + .22*sand);
+    pixels[i+1] = g + tint*(-.06*shade - .78*water + .10*grass - .42*sand);
+    pixels[i+2] = b + tint*(.16*shade - .34*water + .64*grass - .19*sand);
   }
   ctx.putImageData(img,0,0);
 }

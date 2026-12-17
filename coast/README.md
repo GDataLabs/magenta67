@@ -1,21 +1,22 @@
 # Sunset Coast
 
-[Play Sunset Coast](https://magenta67.g-datalabs.com/coast/?v=6), [compare the two looks](https://magenta67.g-datalabs.com/coast/compare.html?v=6) or [play the original](https://magenta67.g-datalabs.com/). Both versions use the same online rooms. Open Online, select Make a room, then Copy invite link to invite a friend to this version. Players on the original can join with the room code.
+[Play Sunset Coast](https://magenta67.g-datalabs.com/coast/), [compare the two looks](https://magenta67.g-datalabs.com/coast/compare.html?v=6.1) or [play the original](https://magenta67.g-datalabs.com/). Both versions use the same online rooms. Open Online, select Make a room, then Copy invite link to invite a friend to this version. Players on the original can join with the room code.
 
-From the web root, run `python3 -m http.server 6767 --bind 127.0.0.1`. Open [Sunset Coast](http://127.0.0.1:6767/coast/?v=6), [the original game](http://127.0.0.1:6767/) or [the comparison slider](http://127.0.0.1:6767/coast/compare.html?v=6). The preview needs HTTP because it fetches the shared page layout.
+From the web root, run `python3 -m http.server 6767 --bind 127.0.0.1`. Open [Sunset Coast](http://127.0.0.1:6767/coast/), [the original game](http://127.0.0.1:6767/) or [the comparison slider](http://127.0.0.1:6767/coast/compare.html?v=6.1). The preview needs HTTP because it fetches the shared page layout.
 
-The preview uses its own browser saves under the `sunset-coast:` prefix. A new player starts with a fresh car and career. Existing Coast saves carry forward. The original game keeps its own progress. The preview registers no service worker. The game link and copied room invites include the release number so they work if the original game's offline cache has an earlier copy of the preview.
+The preview uses its own browser saves under the `sunset-coast:` prefix. A new player starts with a fresh car and career. Existing Coast saves carry forward. The original game keeps its own progress. The preview registers no service worker. If the original game's offline cache serves an older copy, [open version 6.1 directly](https://magenta67.g-datalabs.com/coast/?v=6.1). Copied room invites include the release number.
 
 ## How the look works
 
 - `preview.js` reuses the original layout and its matching game module. The preview import map loads the same Three.js build through `three.js` so the cave floor can keep its puddle shader on devices using simple lighting.
 - `drive.js` shares the sun, weather, time of day and the repeating brush texture from `brush.js`. `paint.js` wraps the sky illustration around the dome, shades the fastback and places colored reflections under the car and streetlights.
+- `stars.js` fades in a fixed star field as the atmosphere thins. Its stars have a minimum size in rendered pixels so they stay visible when the game reduces resolution.
 - `horizon.js`, `sea.js`, `land.js` and `palms.js` draw the headlands, cloud banks, breaking waves, fields and trees. `bayview.js` fits the two original signs to the cinema walls, marquee and garage roundel.
 - `wildlife.js`, `animal-models.js` and `coats.js` reuse the game's animated joints and instancing. Shared markings line up on both levels of detail. `tracks.js` batches contact shadows. `birds.js` and `marine.js` handle the airborne and underwater flocks.
-- `coast.css`, `wordmark.svg` and the instrument canvas in `drive.js` style the menus and driving displays. `map.js` recolors the base map once. The game still draws the live GPS, vehicles, pins and race route.
+- `coast.css`, `wordmark.svg` and the instrument canvas in `drive.js` style the menus and driving displays. `map.js` tints the shared map image once while preserving terrain gradients and bright roads. The game still draws the live GPS, vehicles, pins and race route.
 - `traffic.webp` contains 14 stock minimap portraits. Custom colors and cars use the normal photo queue. To rebuild the sheet, sort `Roamers.cast(__game)` by kind then color, append player Shelbys in magenta and `Split.PAINT`, and use `CarIcons.shoot` for each cell in a four-column grid. Update the matching keys in `map.js`.
 - `original.webp` and `poster.webp` are gameplay captures for `compare.html`. Both use the Bayview spawn, golden hour, chase camera, High graphics, upscaling off and HUD off at 1366 × 768. They load only on the comparison page.
-- [Compare the wildlife](https://magenta67.g-datalabs.com/coast/compare.html?v=6#alligator) using ten pairs of in-game close-ups. The files in `wildlife/` use matching camera positions for Coast 5 and Coast 6. Only the selected pair loads.
+- [Compare the wildlife](https://magenta67.g-datalabs.com/coast/compare.html?v=6.1#alligator) using ten pairs of in-game close-ups. The files in `wildlife/` use matching camera positions for Coast 5 and Coast 6. Only the selected pair loads.
 
 ## Rendering and controls
 
@@ -40,6 +41,8 @@ Once the start button appears, run `(await import('/coast/check-handling.js?v=6'
 For a repeatable local drive, start the server above and run `node coast/check-drive.mjs` with Chrome and the optional Playwright package available to Node. Use `--rain` for a wet night, `--lite` for the lightest adaptive setting or `--touch` for an emulated landscape phone. The test opens an isolated profile, checks steering, shaders and save separation, then samples 340 frames per road after 20 settling frames. It follows the same camera path on each run. Traffic still varies. These figures exclude loading and the first frames after moving between roads. A touch viewport tests layout and shader selection on the host GPU. Use a physical phone to measure mobile performance.
 
 Use `--wildlife` to visit eight groups of animals. The route targets nearby members of each species because the lighter forest changes where they spawn. Use `--iphone` for the iOS settings at 852 × 393 with touch controls, or `--recover` to also simulate losing and restoring the WebGL context. Set `BROWSER_PATH` to a local Chromium-based browser executable to run the same checks there.
+
+Run `node coast/check-drive.mjs --handheld` for a 1920 × 1200 viewport at 1× density. It checks that green terrain survives on the shared map, then compares bright patches of sky at full resolution and 55% render scale as the camera turns slightly. This runs on the host GPU.
 
 ## Opening artwork
 

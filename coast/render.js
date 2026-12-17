@@ -140,7 +140,7 @@ export function tuneReflections(game, { HighSky }) {
 // New objects can first appear while driving. In particular the planes
 // start out translucent and become opaque as they approach the island.
 // Prepare both states against the loaded scene's lights and shadow map.
-export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direct, wildlife) {
+export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direct, wildlife, stars) {
   const T = window.THREE;
   const { renderer, scene, camera } = game;
   const previous = renderer.getRenderTarget();
@@ -189,6 +189,7 @@ export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direc
   const banks = new T.InstancedMesh(geometry,World.cloudMat,1);
   group.add(banks,new T.Mesh(geometry,World.cloudMat));
   group.add(new T.Points(geometry,window.CarGlints.mat));
+  group.add(new T.Points(stars.geometry,stars.material));
   group.add(new T.Mesh(game.env.sky.geometry,game.env.sky.material));
   const map = new T.Texture();
   // Name tags on drivers are fixed in screen space, unlike world sprites.

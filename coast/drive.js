@@ -4,13 +4,14 @@ import { brushTexture } from './brush.js?v=6';
 import { paintHorizon } from './horizon.js?v=6';
 import { paintBayview } from './bayview.js?v=6';
 import { paintSea } from './sea.js?v=6';
-import { styleMap } from './map.js?v=6';
+import { styleMap } from './map.js?v=6.1';
 import { paintLand } from './land.js?v=6';
-import { tuneReflections, warmEffects } from './render.js?v=6';
+import { tuneReflections, warmEffects } from './render.js?v=6.1';
 import { trafficDetail } from './traffic.js?v=6';
-import { installInk } from './ink.js?v=6';
+import { installInk } from './ink.js?v=6.1';
 import { paintWildlife } from './wildlife.js?v=6';
 import { fitPhone } from './mobile.js?v=6';
+import { orbitalStars } from './stars.js?v=6.1';
 
 // A separate palette for the existing day cycle. The weather, fog distances,
 // sun movement, and transitions are still handled by the game's sky clock.
@@ -49,6 +50,7 @@ export function styleDrive(game, debug) {
     coastGrain: { value: brushTexture() }
   };
   paintSky(sky,light);
+  const stars = orbitalStars(game.env.sky);
   paintHorizon(window.World,light);
   paintBayview(game.scene,window.BLD_HQ,debug.SimpleShade,light);
   paintLand(game.scene,window.World.props,light);
@@ -61,13 +63,14 @@ export function styleDrive(game, debug) {
   const traffic = trafficDetail(game,debug);
   updateCar(game.player);
   fitPhone(game);
-  warmEffects(game,debug,direct,wildlife);
+  warmEffects(game,debug,direct,wildlife,stars.points);
   const render = game.renderParts;
   game.renderParts = function (player) {
     light.printLight.value.set(THREE.MathUtils.smoothstep(game.env.sunDir.y,.28,.79) * (1-Atmos.night), Atmos.night, Atmos.wet);
     light.coastLight.value = Math.min(1,game.env.sun.intensity / 2) * (1 - .75 * Atmos.night);
     updateCar(player);
     updateSea();
+    stars.update(debug.HighSky.spaceK(game.camera.position.y));
     wildlife.update(game.camera);
     updateVisibility();
     try {
