@@ -1,4 +1,5 @@
-import { brush, lightGLSL } from './brush.js?v=6';
+import { brush, lightGLSL } from './brush.js?v=7';
+import { beamGLSL } from './night.js?v=7';
 
 // The game picks points on chrome that reflect the sun into the lens.
 // Keep that timing, occlusion and the glare toggle. Give each highlight
@@ -63,11 +64,7 @@ const bodyPaint = `
     outgoingLight = mix(outgoingLight,color,.91*pMask);
   }`;
 
-const roadUniforms = `
-  uniform vec4 coastCar;      // position, visibility of the chassis
-  uniform vec4 coastHeading;  // forward direction, tail and street lights
-  uniform vec4 coastOther;
-  uniform vec4 coastOtherHeading;
+const roadUniforms = beamGLSL + `
   uniform vec4 coastLamps[3];
   uniform vec4 coastOtherLamps[3];
 
@@ -109,6 +106,20 @@ const asphalt = `
     vec3 markings = outgoingLight * 1.42 + vec3(.25,.12,.05);
     vec3 road = mix(outgoingLight,mix(pavement,markings,paint),coastLight*(1.-.63*uWet));
     road += paint*diffuseColor.rgb*printLight.y*.16;
+    // After dark: cool moonlight along the brushed grain, then the warm
+    // pools under the nearest lamps and the reach of the headlamps.
+    if (printLight.y+coastHeading.w > .02) {
+      float dry = 1.-.72*uWet, worn = .55+.9*grit;
+      road += printLight.y*dry*(vec3(.0038,.0058,.022)*worn + vec3(.0066,.0125,.040)*fleck*(1.-smoothstep(16.,58.,rdist)));
+      float pool = 0.;
+      for (int i=0;i<3;i++) {
+        vec4 lamp = coastLamps[i];
+        float away = distance(p,lamp.xz);
+        pool += lamp.w*lampPool(away,grain)*(1.-smoothstep(9.,15.,abs(lamp.y-vRWP.y)));
+      }
+      road += coastHeading.w*pool*dry*(vec3(.30,.105,.030)*worn+paint*vec3(.34,.20,.09));
+      road += headlamps(vRWP,grain)*dry*(vec3(.235,.150,.074)*worn+paint*vec3(.62,.50,.33));
+    }
 
     vec2 body = chassis(coastCar,coastHeading,vRWP,grain,grit);
     if (coastOther.w > .0) body = max(body,chassis(coastOther,coastOtherHeading,vRWP,grain,grit));
@@ -210,16 +221,16 @@ function roadLights() {
   return { lamps, update };
 }
 
-export function paintWorld(game, light) {
+export function paintWorld(game, light, shared) {
   const { THREE, World, Atmos } = window;
   paintGlints(window.CarGlints);
   const car = new THREE.Vector4(), heading = new THREE.Vector4();
   const other = new THREE.Vector4(), otherHeading = new THREE.Vector4();
   const first = roadLights(), second = roadLights();
-  const uniforms = {
-    ...light, coastCar:{ value:car }, coastHeading:{ value:heading }, coastLamps:{ value:first.lamps },
+  const uniforms = Object.assign(shared, {
+    ...light, coastBeam:{ value:0 }, coastCar:{ value:car }, coastHeading:{ value:heading }, coastLamps:{ value:first.lamps },
     coastOther:{ value:other }, coastOtherHeading:{ value:otherHeading }, coastOtherLamps:{ value:second.lamps }
-  };
+  });
   const samples = new Map();
   for (const mat of new Set(World.roadMats)) {
     const key = mat.customProgramCacheKey();
@@ -242,9 +253,10 @@ export function paintWorld(game, light) {
     body.set(pos.x,pos.y,pos.z,vehicle.form === 'orb' ? 0 : 1);
     const stop = Math.max(vehicle.brake,vehicle.handbrake);
     dir.set(Math.sin(h),Math.cos(h),Atmos.tailBase*.76 + stop,Atmos.lamps);
-    if (Atmos.wet > .001) lights.update(pos);
+    if (Atmos.wet > .001 || Atmos.lamps > .02) lights.update(pos);
   }
   return function updateCar(player) {
+    uniforms.coastBeam.value = Atmos.headlights || 0;
     update(player,car,heading,first);
     if (window.Split.P2) update(window.Split.P2,other,otherHeading,second);
     else other.w = otherHeading.w = 0;

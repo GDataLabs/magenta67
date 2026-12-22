@@ -1,17 +1,20 @@
-import { plantPalms } from './palms.js?v=6';
-import { paintWorld, paintSky } from './paint.js?v=6';
-import { brushTexture } from './brush.js?v=6';
-import { paintHorizon } from './horizon.js?v=6';
-import { paintBayview } from './bayview.js?v=6';
-import { paintSea } from './sea.js?v=6';
-import { styleMap } from './map.js?v=6.1';
-import { paintLand } from './land.js?v=6';
-import { tuneReflections, warmEffects } from './render.js?v=6.1';
-import { trafficDetail } from './traffic.js?v=6';
-import { installInk } from './ink.js?v=6.1';
-import { paintWildlife } from './wildlife.js?v=6';
-import { fitPhone } from './mobile.js?v=6';
-import { orbitalStars } from './stars.js?v=6.1';
+import { plantPalms } from './palms.js?v=7';
+import { paintWorld, paintSky } from './paint.js?v=7';
+import { brushTexture } from './brush.js?v=7';
+import { paintHorizon } from './horizon.js?v=7';
+import { paintBayview } from './bayview.js?v=7';
+import { paintSea } from './sea.js?v=7';
+import { styleMap } from './map.js?v=7';
+import { paintLand } from './land.js?v=7';
+import { tuneReflections, warmEffects } from './render.js?v=7';
+import { trafficDetail } from './traffic.js?v=7';
+import { installInk } from './ink.js?v=7';
+import { paintWildlife } from './wildlife.js?v=7';
+import { fitPhone } from './mobile.js?v=7';
+import { paintSpray } from './night.js?v=7';
+import { sunshine } from './sun.js?v=7';
+import { orbitalStars } from './stars.js?v=7';
+import { scopeView } from './scope.js?v=7';
 
 // A separate palette for the existing day cycle. The weather, fog distances,
 // sun movement, and transitions are still handled by the game's sky clock.
@@ -53,13 +56,19 @@ export function styleDrive(game, debug) {
   const stars = orbitalStars(game.env.sky);
   paintHorizon(window.World,light);
   paintBayview(game.scene,window.BLD_HQ,debug.SimpleShade,light);
-  paintLand(game.scene,window.World.props,light);
   const updateSea = paintSea(window.World,window.Waves,debug.SimpleShade,light);
-  const updateCar = paintWorld(game, light);
+  // Car and streetlight positions, shared by the road and the verges.
+  const shared = {};
+  const updateCar = paintWorld(game, light, shared);
+  paintLand(game.scene,window.World.props,light,shared);
   plantPalms(window.World, window.InstLod, window.Lod, light);
   const wildlife = paintWildlife(game,debug,light);
+  paintSpray(game,light);
+  const sun = sunshine(game,debug);
   const direct = installInk(game, debug, light.printLight);
-  const updateVisibility = tuneReflections(game,debug);
+  const view = {};
+  const updateVisibility = tuneReflections(game,debug,view);
+  const scope = view.scope = scopeView(game);
   const traffic = trafficDetail(game,debug);
   updateCar(game.player);
   fitPhone(game);
@@ -70,13 +79,16 @@ export function styleDrive(game, debug) {
     light.coastLight.value = Math.min(1,game.env.sun.intensity / 2) * (1 - .75 * Atmos.night);
     updateCar(player);
     updateSea();
+    sun.update(light);
     stars.update(debug.HighSky.spaceK(game.camera.position.y));
     wildlife.update(game.camera);
     updateVisibility();
     try {
       traffic.prepare();
+      scope.before();
       render.call(this,player);
     } finally {
+      scope.after();
       traffic.restore();
     }
   };

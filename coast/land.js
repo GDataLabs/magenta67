@@ -1,9 +1,10 @@
-import { brush, lightGLSL } from './brush.js?v=6';
+import { brush, lightGLSL } from './brush.js?v=7';
+import { beamGLSL } from './night.js?v=7';
 
 // The ground has authored weights for grass, woodland, sand, rock and
 // snow. Work with those masks so the same marks follow the hillsides.
 function fields(sh) {
-  sh.fragmentShader = lightGLSL + sh.fragmentShader
+  sh.fragmentShader = lightGLSL + beamGLSL + sh.fragmentShader
     .replace('2.0 * gd * detK','1.22 * gd * detK')
     .replace('#include <opaque_fragment>', `
       {
@@ -17,13 +18,21 @@ function fields(sh) {
         vec3 day = light*mix(vec3(.54,.84,1.57),vec3(.94,1.,1.2),sun);
         day += vec3(.002,.013,.025)*(1.-sun)+vec3(.126,.111,.018)*fleck;
         float l = dot(vec3(.28,.6,.12),light);
-        vec3 late = light*vec3(.85,.62,1.1) + vec3(.014,.006,.032);
-        late += l * mix(vec3(.02,.19,.73),vec3(.56,.18,.42),sun);
-        late += vec3(.122,.033,.025)*fleck;
+        // Low sun rakes across the grass: gold and olive where it lands,
+        // violet in the hollows, with apricot tips along the boundary.
+        vec3 late = light*mix(vec3(.80,.60,1.12),vec3(1.12,.86,.52),sun) + vec3(.014,.006,.030);
+        late += l * mix(vec3(.05,.10,.62),vec3(.98,.47,.06),sun);
+        late += vec3(.215,.082,.018)*fleck*(.45+.55*sun);
         vec3 pasture = mix(late,day,printLight.x);
         float sunlit = max(l*.4,coastLight);
         outgoingLight = mix(light,pasture,grass * clamp(sunlit,0.,1.));
         outgoingLight += vec3(.036,.027,.052) * vMatA.w * coastLight;
+        if (printLight.y > .02 || coastBeam > .02) {
+          float dry = 1.-.6*printLight.z;
+          vec3 moon = mix(vec3(.004,.007,.026),vec3(.013,.030,.058),sun)+vec3(.018,.036,.062)*fleck;
+          outgoingLight += printLight.y*dry*moon*(.5+.5*grass);
+          outgoingLight += headlamps(vGWP,tone)*dry*(diffuseColor.rgb*vec3(.95,.72,.42)+vec3(.030,.018,.008));
+        }
       }
       #include <opaque_fragment>`);
 }
@@ -103,7 +112,7 @@ export function indexScenery(geometry, keepUV) {
   geometry.setIndex(new T.BufferAttribute(size<65535 ? new Uint16Array(index) : index,1));
 }
 
-export function paintLand(scene, props, light) {
+export function paintLand(scene, props, light, shared) {
   for (const {hi,mesh,box} of window.Lod.list) {
     // These untextured trees never sample the placeholder UVs.
     if (box && !mesh.material.map && mesh.material.customProgramCacheKey?.().endsWith('/oakSee')) indexScenery(hi,false);
@@ -114,7 +123,7 @@ export function paintLand(scene, props, light) {
       terrain.add(o.material);
     }
   });
-  for (const mat of terrain) brush(mat,'meadow',light,fields);
+  for (const mat of terrain) brush(mat,'meadow',shared,fields);
   for (const kind of ['pine','oak','bush']) {
     for (const mat of new Set(props[kind].map(o => o.material))) brush(mat,'leaves',light,leaves);
   }

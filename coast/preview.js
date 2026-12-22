@@ -1,6 +1,6 @@
-import { styleDrive } from './drive.js?v=6.1';
-import { installSteering } from './handling.js?v=6';
-import { phoneDefaults } from './mobile.js?v=6';
+import { styleDrive } from './drive.js?v=7';
+import { installSteering } from './handling.js?v=7';
+import { phoneDefaults } from './mobile.js?v=7';
 
 const loading = document.querySelector('#loading');
 const sound = document.querySelector('#sound');

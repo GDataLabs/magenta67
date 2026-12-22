@@ -1,13 +1,14 @@
 // Both views use the same scene. Keep high detail on the road, and reuse
 // the game's distance models for the narrow view in the rear-view mirror.
-export function tuneReflections(game, { HighSky }) {
+export function tuneReflections(game, { HighSky }, view) {
   const { World, InstLod, Lod, Mirror, ImpMirror } = window;
   const proxies = new Map();
   const meadow = [];
   game.scene.traverse(o => {
     if (o.isInstancedMesh && o.material?.customProgramCacheKey?.().endsWith('|brushmeadow')) meadow.push(o);
   });
-  const clouds = [];
+  const clouds = [], birds = [];
+  game.scene.traverse(o => { if (o.isInstancedMesh && o.material?.name === 'Coast birds') birds.push(o); });
   for (const set of InstLod.sets) {
     const { hi, lo } = set;
     if (hi.material === World.cloudMat) {
@@ -102,6 +103,8 @@ export function tuneReflections(game, { HighSky }) {
       this.cam.far = 155;
       this.cam.updateProjectionMatrix();
     }
+    // Small signs and posts drop out sooner. At this size they're specks.
+    if (!this.sq) this.sq = .28;
     const now = performance.now();
     const p = g.player;
     if (!wide && !window.Race.online && p.speed < .15 && target === this.rt &&
@@ -112,6 +115,11 @@ export function tuneReflections(game, { HighSky }) {
     (pose ||= p.pos.clone()).copy(p.pos);
     hide(meadow);
     if (p.pos.y < 65) hide(clouds);
+    // The mirror stands behind the car, looking back. The driver's own
+    // wheels skip the engine's visibility test, and a gull would be
+    // smaller than a pixel.
+    hide(p.mesh.getObjectsByProperty('name','wheelBatch'));
+    hide(birds);
     for (const model of models) {
       model.previous = model.mesh.geometry;
       model.mesh.geometry = model.lo;
@@ -119,10 +127,12 @@ export function tuneReflections(game, { HighSky }) {
     // The camera moves, but the main view just updated every world matrix.
     // VR takes its mirror shot first, so that path must update as usual.
     const auto = g.scene.matrixWorldAutoUpdate;
+    const whole = view.scope && !window.VR.on ? view.scope.mirror() : null;
     if (!window.VR.on) g.scene.matrixWorldAutoUpdate = false;
     try {
       shoot.call(this,g,wide);
     } finally {
+      whole?.();
       g.scene.matrixWorldAutoUpdate = auto;
       for (const model of models) model.mesh.geometry = model.previous;
       for (const o of hidden) o.visible = true;
