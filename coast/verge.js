@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=10';
+import { brush, lightGLSL } from './brush.js?v=11';
 
 // Where the road meets the land. The engine lays one flat strip of dirt
 // under each road, cut dead straight on both sides. Lay it again as a band
@@ -65,7 +65,7 @@ function relay(geometry) {
 // that it doubles as a distance to the edge. Junctions have no other way
 // to know where they stop.
 export function roadCover({ scene },World) {
-  const T=window.THREE, half=World.half||1700;
+  const T=window.THREE, { groundHeight }=window.__moon;
   const mats=new Set(World.roadMats), bounds=new T.Box3(), meshes=[];
   scene.traverse(o=>{
     if (!o.isMesh || o.isInstancedMesh || !mats.has(o.material)) return;
@@ -83,8 +83,8 @@ export function roadCover({ scene },World) {
       const a=(idx?idx[i]:i)*3, b=(idx?idx[i+1]:i+1)*3, c=(idx?idx[i+2]:i+2)*3;
       const ax=p[a]-x0, az=p[a+2]-z0, bx=p[b]-x0, bz=p[b+2]-z0, cx=p[c]-x0, cz=p[c+2]-z0;
       const area=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);
-      // Not the roads in the sky or inside the Moon, or stretched seams.
-      if (Math.abs(area)<1e-5 || p[a+1]>200) continue;
+      // Only roads that lie on the land: no bridges, sky roads or stretched seams.
+      if (Math.abs(area)<1e-5 || p[a+1]>200 || p[a+1]>groundHeight(p[a],p[a+2])+2.5) continue;
       const j1=Math.min(d-1,Math.floor(Math.max(az,bz,cz))), k1=Math.min(w-1,Math.floor(Math.max(ax,bx,cx)));
       for (let j=Math.max(0,Math.ceil(Math.min(az,bz,cz)));j<=j1;j++) for (let k=Math.max(0,Math.ceil(Math.min(ax,bx,cx)));k<=k1;k++) {
         const u=((bz-cz)*(k-cx)+(cx-bx)*(j-cz))/area, v=((cz-az)*(k-cx)+(ax-cx)*(j-cz))/area;
@@ -144,7 +144,9 @@ export function paintVerges({ scene },World,light) {
           float body=1.-smoothstep(reach-.26,reach+.24,d);
           float loose=.75*smoothstep(.70,.77,stone)*(1.-smoothstep(reach+.1,reach+1.0,d));
           diffuseColor.a=max(body,loose)*smoothstep(.12,.62,vVerge.y+.55*(clump-.5))
-            *(1.-smoothstep(2.05,2.42,d));
+            *(1.-smoothstep(2.05,2.42,d))
+            // A strip that runs on across the mouth of another road stops at its asphalt.
+            *(1.-smoothstep(.60,.80,asphaltAt(p)));
           outgoingLight*=mix(vec3(1.),vec3(.30,.32,.52),cinder(p));
           // Dust near the asphalt, earth where the grass takes over.
           outgoingLight*=mix(vec3(1.),vec3(.76,.80,.70),smoothstep(-.55,.10,d-reach));

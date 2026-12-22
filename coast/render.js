@@ -175,6 +175,7 @@ export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direc
       if (o.instanceColor) proxy.setColorAt(0,new T.Color());
       batches.push(proxy);
     } else if (o.isLineSegments) proxy = new T.LineSegments(o.geometry,o.material);
+    else if (o.isPoints) proxy = new T.Points(o.geometry,o.material);
     else proxy = new T.Mesh(o.geometry,o.material);
     group.add(proxy);
   }
@@ -185,6 +186,9 @@ export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direc
     const mat = o.material;
     if (!mat) return;
     if (o.isLineSegments && mat.vertexColors) stage(o);
+    // Dust, spray, sparks and flames stay hidden until the car moves off.
+    // Those Coast repaints lose the build the engine made for them.
+    else if (mat.isShaderMaterial && (o.isPoints || o.isMesh)) stage(o);
     else if (o.isMesh && /\|coast-(meadow|leaves|palm|sea|wildlife|headlands|body|lava|verge|rock|deep-[a-z]+)$/.test(mat.customProgramCacheKey?.())) stage(o);
   });
   for (const transparent of [false,true]) {

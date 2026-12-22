@@ -1,25 +1,25 @@
-import { plantPalms } from './palms.js?v=10';
-import { paintWorld, paintSky } from './paint.js?v=10';
-import { brushTexture } from './brush.js?v=10';
-import { paintHorizon } from './horizon.js?v=10';
-import { paintBayview } from './bayview.js?v=10';
-import { paintSea } from './sea.js?v=10';
-import { styleMap } from './map.js?v=10';
-import { paintLand } from './land.js?v=10';
-import { tuneReflections, warmEffects } from './render.js?v=10';
-import { trafficDetail } from './traffic.js?v=10';
-import { installInk } from './ink.js?v=10';
-import { paintWildlife } from './wildlife.js?v=10';
-import { fitPhone } from './mobile.js?v=10';
-import { paintSpray } from './night.js?v=10';
-import { sunshine } from './sun.js?v=10';
-import { orbitalStars } from './stars.js?v=10';
-import { paintDeep } from './deep.js?v=10';
-import { paintFire } from './fire.js?v=10';
-import { paintCabin } from './cabin.js?v=10';
-import { paintVerges, roadCover } from './verge.js?v=10';
-import { paintRocks, standSigns } from './props.js?v=10';
-import { scopeView } from './scope.js?v=10';
+import { plantPalms } from './palms.js?v=11';
+import { paintWorld, paintSky } from './paint.js?v=11';
+import { brushTexture } from './brush.js?v=11';
+import { paintHorizon } from './horizon.js?v=11';
+import { paintBayview } from './bayview.js?v=11';
+import { paintSea } from './sea.js?v=11';
+import { styleMap } from './map.js?v=11';
+import { paintLand } from './land.js?v=11';
+import { tuneReflections, warmEffects } from './render.js?v=11';
+import { trafficDetail } from './traffic.js?v=11';
+import { installInk } from './ink.js?v=11';
+import { paintWildlife } from './wildlife.js?v=11';
+import { fitPhone } from './mobile.js?v=11';
+import { paintSpray } from './night.js?v=11';
+import { sunshine } from './sun.js?v=11';
+import { orbitalStars } from './stars.js?v=11';
+import { paintDeep } from './deep.js?v=11';
+import { paintFire } from './fire.js?v=11';
+import { paintCabin } from './cabin.js?v=11';
+import { paintVerges, roadCover } from './verge.js?v=11';
+import { paintRocks, standSigns } from './props.js?v=11';
+import { scopeView } from './scope.js?v=11';
 
 // A separate palette for the existing day cycle. The weather, fog distances,
 // sun movement, and transitions are still handled by the game's sky clock.
