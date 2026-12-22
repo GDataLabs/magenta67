@@ -6,7 +6,7 @@
 //  - other sites (online play's server, anything else): left alone
 //  - api/ (v16.0, Build my car): network only, except finished cars (api/car/geo), kept in 'm67cars-1'
 //  - a new build = a new sw.js = a new cache; the previous one is kept (for a page still running it), older ones deleted
-const BUILD = 'f21a7878d6-a8e1c038';
+const BUILD = 'b691a543c6-5050651e';
 const CACHE = 'm67-' + BUILD;
 const CARS = 'm67cars-1'; // (players' own cars: not tied to a build, so a new version of the game keeps them)
 const PRECACHE = [
@@ -134,7 +134,7 @@ const PRECACHE = [
  "assets/rival.json?v=48ef2743",
  "assets/three.module.min.js?v=1a86fc41",
  "favicon.png",
- "game.js?v=f21a7878d6",
+ "game.js?v=b691a543c6",
  "icon-192.png",
  "icon-512.png",
  "icon-maskable-512.png",
@@ -190,7 +190,7 @@ const CORE = [
  "assets/basis/basis_transcoder.wasm",
  "assets/three.module.min.js?v=1a86fc41",
  "favicon.png",
- "game.js?v=f21a7878d6",
+ "game.js?v=b691a543c6",
  "icon-192.png",
  "icon-512.png",
  "icon-maskable-512.png",
@@ -207,8 +207,17 @@ self.addEventListener('activate', (e) => {
   // files from it, never this version's (textures are addressed by a hash of their bytes: assets/x.webp?h=...)
   e.waitUntil(caches.keys()
     .then((keys) => { const old = keys.filter((k) => k.startsWith('m67-') && k !== CACHE && k !== CARS); return Promise.all(old.slice(0, -1).map((k) => caches.delete(k))); })
-    .then(async () => { for (const k of await caches.keys()) { if (!k.startsWith('m67-') || k === CARS) continue; const c = await caches.open(k); for (const q of await c.keys()) { const p = new URL(q.url).pathname; if (p.includes('/coast/') && /(\/|\.html)$/.test(p)) await c.delete(q); } } }) // (the Sunset Coast pages kept by earlier versions)
-    .then(() => self.clients.claim()));
+    .then(() => self.clients.claim())
+    // The Sunset Coast pages kept by earlier versions go. If one was still the old page (the kept copy isn't what the site has now),
+    // whoever has it open is looking at that old page: loaded again, once, so nobody stays on an old version until they think to reload
+    .then(async () => {
+      let stale = false;
+      for (const k of await caches.keys()) { if (!k.startsWith('m67-') || k === CARS) continue; const c = await caches.open(k);
+        for (const q of await c.keys()) { const p = new URL(q.url).pathname; if (!p.includes('/coast/') || !/(\/|\.html)$/.test(p)) continue;
+          try { const old = await (await c.match(q)).text(), now = await fetch(q.url, { cache: 'no-cache' }); if (now.ok && (await now.text()) !== old) stale = true; else continue; } catch (e) { continue; }
+          await c.delete(q); } }
+      if (stale) for (const w of await self.clients.matchAll({ type: 'window' })) if (new URL(w.url).pathname.includes('/coast/')) w.navigate(w.url).catch(() => { });
+    }));
 });
 
 let filling = false;

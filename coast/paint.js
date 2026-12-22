@@ -1,5 +1,6 @@
-import { brush, lightGLSL } from './brush.js?v=8';
-import { beamGLSL } from './night.js?v=8';
+import { brush, lightGLSL } from './brush.js?v=10';
+import { beamGLSL } from './night.js?v=10';
+import { spillGLSL, cinderGLSL } from './verge.js?v=10';
 
 // The game picks points on chrome that reflect the sun into the lens.
 // Keep that timing, occlusion and the glare toggle. Give each highlight
@@ -235,7 +236,11 @@ export function paintWorld(game, light, shared) {
   for (const mat of new Set(World.roadMats)) {
     const key = mat.customProgramCacheKey();
     if (!key.startsWith('ground-asphalt-v2')) continue;
-    paintMaterial(mat,'asphalt',asphalt,uniforms,roadUniforms);
+    // Junctions are mapped by position. Their edge comes from the cover map.
+    const bare=/-(junction|nr)$/.test(key);
+    // Lined roads run from u = 0 to 1 and are close to nine metres wide.
+    const seam=spillGLSL.replace('EDGE',bare ? '(asphaltAt(vRWP.xz)-.5)*4.6' : 'min(vMapUv.x,1.-vMapUv.x)*9.').replace('PATCHES',bare ? '.66' : '.86');
+    paintMaterial(mat,bare ? 'asphalt-open' : 'asphalt-edge',seam+asphalt,uniforms,cinderGLSL+roadUniforms);
     samples.set(key, mat);
   }
   warmRoads(game, samples);

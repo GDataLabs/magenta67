@@ -185,7 +185,7 @@ export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direc
     const mat = o.material;
     if (!mat) return;
     if (o.isLineSegments && mat.vertexColors) stage(o);
-    else if (o.isMesh && /\|coast-(meadow|leaves|palm|sea|wildlife|headlands|body|lava|deep-[a-z]+)$/.test(mat.customProgramCacheKey?.())) stage(o);
+    else if (o.isMesh && /\|coast-(meadow|leaves|palm|sea|wildlife|headlands|body|lava|verge|rock|deep-[a-z]+)$/.test(mat.customProgramCacheKey?.())) stage(o);
   });
   for (const transparent of [false,true]) {
     group.add(new T.Mesh(geometry,new T.MeshLambertMaterial({ vertexColors:true,transparent })));

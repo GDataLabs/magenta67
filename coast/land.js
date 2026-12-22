@@ -1,11 +1,12 @@
-import { brush, lightGLSL } from './brush.js?v=8';
-import { beamGLSL } from './night.js?v=8';
-import { deepGLSL } from './deep.js?v=8';
+import { brush, lightGLSL } from './brush.js?v=10';
+import { beamGLSL } from './night.js?v=10';
+import { deepGLSL } from './deep.js?v=10';
+import { cinderGLSL } from './verge.js?v=10';
 
 // The ground has authored weights for grass, woodland, sand, rock and
 // snow. Work with those masks so the same marks follow the hillsides.
 function fields(sh) {
-  sh.fragmentShader = lightGLSL + beamGLSL + deepGLSL + sh.fragmentShader
+  sh.fragmentShader = lightGLSL + beamGLSL + deepGLSL + cinderGLSL + sh.fragmentShader
     .replace('2.0 * gd * detK','1.22 * gd * detK')
     .replace('#include <opaque_fragment>', `
       {
@@ -28,6 +29,25 @@ function fields(sh) {
         float sunlit = max(l*.4,coastLight);
         outgoingLight = mix(light,pasture,grass * clamp(sunlit,0.,1.));
         outgoingLight += vec3(.036,.027,.052) * vMatA.w * coastLight;
+        // Trodden dirt round the junctions, where the engine lays no verge.
+        float beside = asphaltAt(p);
+        if (beside > .02) {
+          float clump = texture2D(coastGrain,p*.0061).r;
+          float stone = texture2D(coastGrain,p*.031).r;
+          float dirt = smoothstep(.10,.30,beside+.30*(clump-.5)+.10*(stone-.5));
+          vec3 lit = light/max(diffuseColor.rgb,vec3(.04));
+          vec3 dust = mix(vec3(.330,.235,.120),vec3(.105,.090,.105),cinder(p));
+          outgoingLight = mix(outgoingLight,min(lit,vec3(1.2))*dust*(.78+.45*stone),.88*dirt);
+        }
+        // The volcano's flanks: ash in long slides, darker in the folds.
+        float ash = cinder(p);
+        if (ash > .01) {
+          float slide = texture2D(coastGrain,vec2(atan(p.x+105.,p.y-1142.)*1.9,vGWP.y*.0034)).r;
+          float fold = texture2D(coastGrain,vec2(atan(p.x+105.,p.y-1142.)*.55,vGWP.y*.0011)+.4).r;
+          float ridge = smoothstep(.40,.60,.55*slide+.45*fold);
+          vec3 cool = mix(vec3(.46,.38,.74),vec3(.56,.60,.86),printLight.x), warm = mix(vec3(1.55,1.02,.98),vec3(1.42,1.30,1.24),printLight.x);
+          outgoingLight *= mix(vec3(1.),mix(cool,warm,ridge),ash*(1.-.8*smoothstep(.1,.3,beside)));
+        }
         if (printLight.y > .02 || coastBeam > .02) {
           float dry = 1.-.6*printLight.z;
           vec3 moon = mix(vec3(.004,.007,.026),vec3(.013,.030,.058),sun)+vec3(.018,.036,.062)*fleck;

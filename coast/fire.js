@@ -1,4 +1,4 @@
-import { brush } from './brush.js?v=8';
+import { brush } from './brush.js?v=10';
 
 // Fire as cut paper: four flat inks with torn, licking edges. The engine
 // still lights, times and moves every flame. Only the drawing changes.
@@ -24,8 +24,15 @@ const inks = `
     c = mix(c,hot,step2(.42,h));
     return mix(c,core,step2(.70,h));
   }
+  // Fire is thin gas. The outer licks let the world through and only the
+  // heart is nearly solid.
+  float flameVeil(float h) {
+    float a=mix(.34,.52,step2(.17,h));
+    a=mix(a,.68,step2(.42,h));
+    return mix(a,.84,step2(.70,h))+.10*smoothstep(.0,.9,h);
+  }
 `;
-const wild = 'vec3(.72,.035,.22),vec3(1.25,.21,.055),vec3(1.45,.67,.10),vec3(1.5,1.28,.82)';
+const wild = 'vec3(.92,.085,.040),vec3(1.25,.21,.055),vec3(1.45,.67,.10),vec3(1.5,1.28,.82)';
 
 const quad = (T,rows=1) => {
   const g=new T.PlaneGeometry(1,1,1,rows);
@@ -50,7 +57,7 @@ function standing(T,light,time,{ width, colors=wild, reach=1, seed=0 }) {
         float h=lick(vU.x,vU.y,seed,time);
         float a=step2(.0,h)*strength;
         if(a<.02) discard;
-        gl_FragColor=vec4(flameInk(h,${colors}),a);
+        gl_FragColor=vec4(flameInk(h,${colors}),a*flameVeil(h));
         #include <colorspace_fragment>
       }`
   });
@@ -59,59 +66,64 @@ function standing(T,light,time,{ width, colors=wild, reach=1, seed=0 }) {
 
 // ---- nitrous: one flame per outlet, seen from behind or from the side ----
 const looks = {
-  blue:[[.13,.045,.62],[.035,.22,1.35],[.16,.98,1.5],[1.35,1.5,1.45]],
-  gold:[[.72,.10,.05],[1.25,.36,.03],[1.5,.88,.13],[1.55,1.4,.95]],
-  burn:[[.20,.05,.80],[1.15,.06,.58],[1.5,.42,.46],[1.6,1.38,1.05]]
+  blue:[[.055,.095,.95],[.045,.36,1.40],[.20,1.02,1.5],[1.25,1.5,1.48]],
+  gold:[[.86,.17,.04],[1.25,.42,.05],[1.5,.90,.18],[1.55,1.42,1.]],
+  burn:[[.42,.06,.92],[1.05,.10,.72],[1.5,.46,.50],[1.6,1.38,1.08]]
 };
 
 function nitrous(T,NosFX,light,time,warm) {
-  // Part 0 is a ribbon along the jet, part 1 a ragged disc across it.
+  // One body from the pipe to the tip. The card lies flat to the eye over
+  // the line the jet takes on the screen, and the flame is the space round
+  // that line. Side on it is a long tapering jet. From straight behind the
+  // line shrinks to a point and the same flame reads as a burning disc.
   const geo=new T.BufferGeometry();
-  const at=[], part=[];
-  for (const k of [0,1]) for (const [x,y] of [[-1,0],[1,0],[-1,1],[1,1]]) { at.push(x,y,0); part.push(k); }
-  geo.setAttribute('position',new T.Float32BufferAttribute(at,3));
-  geo.setAttribute('part',new T.Float32BufferAttribute(part,1));
-  geo.setIndex([0,1,2,1,3,2,4,5,6,5,7,6]);
+  geo.setAttribute('position',new T.Float32BufferAttribute([0,-1,0, 0,1,0, 1,-1,0, 1,1,0],3));
+  geo.setIndex([0,2,1,1,2,3]);
   const base=new T.ShaderMaterial({
     uniforms:{ coastGrain:light.coastGrain, time, seed:{ value:0 }, reach:{ value:1 }, width:{ value:.2 }, power:{ value:0 },
       c0:{ value:new T.Vector3() }, c1:{ value:new T.Vector3() }, c2:{ value:new T.Vector3() }, c3:{ value:new T.Vector3() } },
     transparent:true, depthWrite:false, side:T.DoubleSide, fog:false, toneMapped:false,
-    vertexShader:`attribute float part; uniform float reach; uniform float width; varying vec2 vU; varying float vPart; varying float vEnd;
+    blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor,
+    vertexShader:`uniform float reach; uniform float width; varying vec2 vAt; varying float vLong; varying float vAlong;
       void main(){
-        vPart=part;
-        vec3 at=modelMatrix[3].xyz, back=-normalize(modelMatrix[2].xyz), eye=normalize(cameraPosition-at);
-        float along=abs(dot(back,eye));
-        vEnd=along;
-        vec3 side=normalize(cross(back,eye)+vec3(0.,1e-4,0.)), p;
-        if (part<.5) { vU=position.xy; p=at+back*reach*position.y+side*width*position.x; }
-        else {
-          vU=vec2(position.x,position.y*2.-1.);
-          vec3 up=cross(eye,side);
-          p=at+back*reach*.10+(side*vU.x+up*vU.y)*width*1.25;
-        }
-        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+        vec3 world=modelMatrix[3].xyz, back=-normalize(modelMatrix[2].xyz);
+        vec3 a=(viewMatrix*vec4(world,1.)).xyz, b=(viewMatrix*vec4(world+back*reach,1.)).xyz;
+        // Where the tip appears, measured in the plane of the pipe.
+        vec2 tip=b.xy*(a.z/min(b.z,-.35))-a.xy;
+        float len=min(length(tip),reach*2.2);
+        vec2 dir=len>.001 ? normalize(tip) : vec2(0.,-1.);
+        dir=normalize(mix(vec2(0.,-1.),dir,smoothstep(0.,.05,len)));
+        float pad=width*1.9;
+        vAt=vec2(mix(-pad,len+pad,position.x),position.y*pad);
+        vLong=len;
+        vAlong=reach;
+        vec2 p=a.xy+dir*vAt.x+vec2(-dir.y,dir.x)*vAt.y;
+        gl_Position=projectionMatrix*vec4(p,a.z,1.);
       }`,
-    fragmentShader:inks+`varying vec2 vU; varying float vPart; varying float vEnd;
+    fragmentShader:inks+`varying vec2 vAt; varying float vLong; varying float vAlong; uniform float width;
       uniform float time; uniform float seed; uniform float power; uniform vec3 c0; uniform vec3 c1; uniform vec3 c2; uniform vec3 c3;
       void main(){
-        float h, a;
-        if (vPart<.5) {
-          float v=vU.y, n=value(vec2(vU.x*1.4+seed,v*3.4-time*11.)), m=value(vec2(vU.x*3.+seed*3.,v*8.-time*21.));
-          // Pinched beads down the jet: the shock pattern of a hot exhaust.
-          float bead=.12*sin(v*19.-time*2.)*(1.-v);
-          float wide=(.52+.48*smoothstep(0.,.16,v))*pow(1.-v,.80)+bead*.6;
-          h=1.02-abs(vU.x+(n-.5)*.7*v)/max(.03,wide)-.30*v+(.6*n+.4*m-.5)*(.18+1.1*v);
-          a=step2(0.,h)*(1.-smoothstep(.90,.985,vEnd));
-        } else {
-          float ang=atan(vU.y,vU.x), r=length(vU);
-          float spike=value(vec2(ang*2.2+seed,time*9.))*.6+value(vec2(ang*4.9-seed,time*15.))*.4;
-          h=.92-r*(1.28-.62*spike*r);
-          h=h*1.15-.12;
-          a=step2(0.,h)*smoothstep(.62,.90,vEnd);
-        }
-        a*=smoothstep(.02,.22,power);
-        if(a<.02) discard;
-        gl_FragColor=vec4(flameInk(h,c0,c1,c2,c3),a);
+        float len=max(vLong,.0001), v=clamp(vAt.x/len,0.,1.);
+        float side=clamp(len/(width*3.),0.,1.);
+        v*=side;
+        vec2 off=vec2(vAt.x-clamp(vAt.x,0.,len),vAt.y);
+        // Noise streams down the jet and turns with the disc.
+        float around=atan(off.y,off.x), rush=v*vAlong*3.1-time*13.;
+        float n=mix(value(vec2(around*1.6+seed,time*7.)),value(vec2(vAt.y/width*1.3+seed,rush)),side);
+        float m=mix(value(vec2(around*3.7-seed,time*12.)),value(vec2(vAt.y/width*2.9-seed,rush*2.2)),side);
+        float tear=.62*n+.38*m-.5;
+        float bead=.13*sin(v*17.-time*2.5)*(1.-v)*side;
+        float thick=width*((.80+.34*smoothstep(0.,.16,v))*pow(max(0.,1.-v),.72)+.05+bead);
+        off.y+=tear*width*.9*v;
+        float h=1.-length(off)/max(.004,thick)+tear*(.30+1.15*v)-.16*v;
+        float body=smoothstep(.0,.15,h)*smoothstep(.02,.22,power);
+        if(body<.01) discard;
+        // Soft joins between the inks: hot gas, not cut paper.
+        vec3 c=mix(c0,c1,smoothstep(.10,.27,h));
+        c=mix(c,c2,smoothstep(.34,.50,h));
+        c=mix(c,c3,smoothstep(.62,.78,h));
+        float a=body*mix(.24,.86,smoothstep(.04,.80,h));
+        gl_FragColor=vec4(c*a*1.08,a*.72);
         #include <colorspace_fragment>
       }`
   });
@@ -139,7 +151,7 @@ function nitrous(T,NosFX,light,time,warm) {
     const flick=.92+.16*Math.sin(game.t*47)*Math.sin(game.t*31);
     u.power.value=f;
     u.reach.value=(1.15+.55*Math.min(1,V.speed/60))*flick*f*rig.scale*(1+2.5*b)*(1-.4*thin);
-    u.width.value=(.235+.20*b)*(.6+.4*f)*rig.scale*(1+.5*thin);
+    u.width.value=(.165+.13*b)*(.6+.4*f)*rig.scale*(1+.5*thin);
     const look=looks[b>.35 ? 'burn' : rig.T===this.goldTex ? 'gold' : 'blue'];
     look.forEach((c,i)=>u['c'+i].value.fromArray(c));
     rig.mGlow.opacity=f*.42;
@@ -152,31 +164,62 @@ function nitrous(T,NosFX,light,time,warm) {
 function trails(FireTrail,light) {
   const mat=FireTrail?.fm?.material;
   if (mat) {
+    const T=window.THREE;
     mat.uniforms.coastGrain=light.coastGrain;
-    mat.blending=window.THREE.NormalBlending;
-    mat.fragmentShader=inks+`uniform float t; uniform float uK; varying vec2 vU; varying float vSeed; varying float vK; varying float vNear;
+    // Fire is light in thin gas: it adds a glow and only partly hides what
+    // stands behind it.
+    mat.blending=T.CustomBlending;
+    mat.blendSrc=T.OneFactor;
+    mat.blendDst=T.OneMinusSrcAlphaFactor;
+    // Sheets on the ground are low and wide, so a track of them joins into
+    // one ragged line. The ones on the tyres have a lean: they are drawn
+    // out behind along the road instead of standing up in front of the car.
+    mat.vertexShader=`attribute vec4 iP; attribute vec4 iD;
+      varying vec2 vU; varying float vSeed; varying float vK; varying float vNear; varying float vDrag;
       void main(){
-        float v=vU.y/max(.25,.45+.55*vK);
-        if(v>1.) discard;
-        float h=lick(vU.x*2.-1.,v,vSeed,t)-.55*(1.-vK);
-        float a=step2(0.,h)*min(1.,uK)*vNear*smoothstep(0.,.08,vU.y+.03);
-        if(a<.02) discard;
-        gl_FragColor=vec4(flameInk(h,${wild}),a);
+        vU=uv; vSeed=iD.x; vK=iD.y;
+        vNear=smoothstep(1.6,5.2,length(cameraPosition-iP.xyz));
+        float s=iP.w, h=position.y, drag=length(iD.zw);
+        vDrag=smoothstep(.15,.8,drag);
+        vec3 toC=cameraPosition-iP.xyz; toC.y=0.;
+        vec3 side=normalize(vec3(toC.z,0.,-toC.x)+vec3(1e-4,0.,0.));
+        vec3 back=vec3(iD.z,0.,iD.w);
+        vec3 p=iP.xyz+side*position.x*s*mix(1.55,.50,vDrag);
+        p+=vec3(0.,h*s*mix(.80,.46,vDrag)-.03,0.)+back*s*1.15*pow(h,1.25);
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+      }`;
+    mat.fragmentShader=inks+`uniform float t; uniform float uK;
+      varying vec2 vU; varying float vSeed; varying float vK; varying float vNear; varying float vDrag;
+      void main(){
+        float v=vU.y, u=vU.x*2.-1., s=vSeed*7.3;
+        // Several licks across each sheet, every one with its own height.
+        float cols=mix(3.4,1.3,vDrag);
+        float sway=(value(vec2(vU.x*2.+s,v*1.8-t*2.4))-.5)*.55*v;
+        float x=(vU.x+sway)*cols+s;
+        float reach=mix(.18+.82*value(vec2(x*1.15,t*1.7+s)),.80,vDrag*.7);
+        float tear=value(vec2(x*2.3,v*3.6-t*5.2))*.62+value(vec2(x*5.1,v*8.-t*9.))*.38;
+        float sides=1.-smoothstep(.50,1.,abs(u)+.35*(tear-.5));
+        float h=(1.-v/max(.12,reach*(.5+.5*vK)))*.9+(tear-.5)*(.35+.95*v);
+        h*=sides;
+        h-=.20*(1.-vK)+.8*(1.-vNear);
+        float body=smoothstep(.02,.20,h);
+        if (body<.01) discard;
+        vec3 c=mix(vec3(.95,.095,.030),vec3(1.12,.30,.045),smoothstep(.16,.26,h));
+        c=mix(c,vec3(1.30,.66,.13),smoothstep(.42,.52,h));
+        c=mix(c,vec3(1.42,1.08,.52),smoothstep(.72,.84,h));
+        float a=body*mix(.42,.82,smoothstep(.05,.70,h))*uK*smoothstep(.02,.26,v+.10*tear);
+        gl_FragColor=vec4(c*a*1.15,a*.55);
         #include <colorspace_fragment>
       }`;
     mat.needsUpdate=true;
   }
   const embers=FireTrail?.fl?.points.material;
   if (embers?.fragmentShader.includes('smoothstep(0.5, 0.15, r)')) {
-    embers.uniforms.coastGrain=light.coastGrain;
-    embers.blending=window.THREE.NormalBlending;
-    embers.fragmentShader='uniform sampler2D coastGrain;\n'+embers.fragmentShader
-      .replace('float a = vA * smoothstep(0.5, 0.15, r);',`
-        float tear=texture2D(coastGrain,gl_PointCoord*.017+vC.xy).r;
-        float body=.5-r+.30*(tear-.5);
-        float a=min(1.,vA*2.4)*smoothstep(.10,.13,body);
-        float heart=smoothstep(.24,.27,body);`)
-      .replace('vec4(vC * tint, a)','vec4(mix(vC*vec3(1.1,.62,.9),vec3(1.4,.86,.30),heart), a)');
+    // Sparks: small bright flecks, not puffs.
+    embers.vertexShader=embers.vertexShader.replace('gl_PointSize = size','gl_PointSize = .24 * size');
+    embers.fragmentShader=embers.fragmentShader
+      .replace('float a = vA * smoothstep(0.5, 0.15, r);','float a = min(1.,vA*2.2)*smoothstep(.46,.20,r);')
+      .replace('vec4(vC * tint, a)','vec4(mix(vC,vec3(1.4,.90,.38),.55), a)');
     embers.needsUpdate=true;
   }
 }
@@ -192,6 +235,52 @@ function reentry(shell,light) {
       a=.10*a+.62*step2(.11,level)*k;
       vec3 c=flameInk(level,${wild});`);
   mat.needsUpdate=true;
+}
+
+// The afterburner lights a shield round the whole car, and lava leaves the
+// tyres, rims, brakes and exhaust tips glowing. All of them were smooth
+// photographic glows.
+function glows(root,light) {
+  const T=window.THREE, seen=new Set();
+  root.traverse(o=>{
+    for (const mat of [].concat(o.material||[])) {
+      const code=mat?.isShaderMaterial && mat.fragmentShader;
+      if (!code || seen.has(mat) || code.includes('coastGrain')) continue;
+      seen.add(mat);
+      if (code.includes('uniform float uAge;') && code.includes('smoothstep(-0.25, 1.0, vAl)')) {
+        mat.uniforms.coastGrain=light.coastGrain;
+        mat.blending=T.NormalBlending;
+        mat.fragmentShader=inks+`uniform float heat; uniform float t; uniform float uSeed; uniform float uAge;
+          varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vAl; varying float vTg;
+          void main(){
+            float rim=pow(max(0.,1.-abs(dot(vN,vV))),1.35), front=smoothstep(-.25,1.,vAl), bk=max(0.,-vAl);
+            float around=atan(vP.y,vP.x)*1.9;
+            float a=value(vec2(around+uSeed,vAl*2.3+t*9.)), b=value(vec2(around*2.6-uSeed,vAl*6.+t*17.));
+            float tail=1.-smoothstep(.45+.5*uAge*(.6+.4*vTg),1.05,bk+.55*(a-.5));
+            float h=rim*(.62+.55*front)+(.62*a+.38*b-.5)*(.40+.95*bk)-.10;
+            h*=tail;
+            float c=step2(.20,h)*min(1.,heat*1.3);
+            if(c<.02) discard;
+            gl_FragColor=vec4(flameInk((h-.20)*1.35,${wild}),c*flameVeil((h-.20)*1.35));
+          }`;
+        mat.needsUpdate=true;
+      } else if (code.includes('vec3 heatRamp(float h){')) {
+        const from=code.indexOf('vec3 heatRamp(float h){'), end=code.indexOf('smoothstep(0.82, 0.96, h)); }',from);
+        if (end<0) continue;
+        mat.fragmentShader=code.slice(0,from)+`
+          float inkStep(float e, float x) { float w=max(.025,fwidth(x)*.8); return smoothstep(e-w,e+w,x); }
+          vec3 heatRamp(float h){
+            vec3 c=mix(vec3(.16,.004,.045),vec3(.60,.018,.13),inkStep(.20,h));
+            c=mix(c,vec3(1.,.13,.035),inkStep(.36,h));
+            c=mix(c,vec3(1.,.44,.06),inkStep(.54,h));
+            return mix(c,vec3(1.,.86,.46),inkStep(.74,h));
+          }`+code.slice(end+'smoothstep(0.82, 0.96, h)); }'.length)
+          // One strength per band, so each reads as a flat colour.
+          .replace('pow(smoothstep(0.05, 0.9, h), 1.2) *','inkStep(.13,h) *');
+        mat.needsUpdate=true;
+      }
+    }
+  });
 }
 
 // ---- molten rock ----
@@ -275,6 +364,9 @@ export function paintFire(game,{ SimpleShade, HighSky },light,warm) {
   trails(FireTrail,light);
   reentry(HighSky?.reMesh,light);
   lava(game.scene,SimpleShade,light);
+  glows(game.scene,light);
+  // Another car brings wheels and exhausts of its own.
+  const dressed=new WeakSet([game.player.mesh]);
 
   // The derby's gas jets are three nested cones, the rocket's plumes one.
   const jets=[], plumes=[], torches=[], vents=[];
@@ -314,5 +406,9 @@ export function paintFire(game,{ SimpleShade, HighSky },light,warm) {
       mesh.onBeforeRender=()=>{ strength.value=Math.min(1,1.8*old.opacity); };
     }
   }
-  return { update() { time.value=(game.t||0)%3000; } };
+  return { update() {
+    time.value=(game.t||0)%3000;
+    const { mesh }=game.player;
+    if (mesh && !dressed.has(mesh)) { dressed.add(mesh); glows(mesh,light); }
+  } };
 }

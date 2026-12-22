@@ -526,3 +526,5 @@ body.split #hud2 .tag, body.split #p1tag { border-radius: 3px; font-style: itali
   #title .row { gap: 6px; }
   #title .btn { font-size: 13px; padding: 9px 12px; }
 }
+/* Say which release this is, so a stale copy can be told at a glance. */
+#pause .pz-head .label::after { content: ' · Sunset Coast 10'; }
