@@ -33,7 +33,7 @@ export function scopeView(game) {
   const { InstLod, World, Mirror, Split, VR } = window;
   const sets = new Map();
   const views = [0,1,2].map(() => ({ x:0,y:0,z:0, fx:0,fy:0,fz:0, sin:0,cos:1 }));
-  let live = 0, dirty = true, all = true;
+  let live = 0, dirty = true, all = true, sea = false;
   const dir = new T.Vector3();
 
   function adopt(hi,lo,mats,cols,n,d2) {
@@ -82,7 +82,7 @@ export function scopeView(game) {
       // Same distances and hysteresis as the engine's own split.
       const detail = lo && dist<d2*((flags[i]&1)===0 && set.ready ? 1.0816 : 1) ? 0 : lo ? 1 : 0;
       flags[i]=detail;
-      const reach = NEAR+r;
+      const reach = (set.close || NEAR)+r;
       if (dist<reach*reach) { order[close++]=i; continue; }
       if (dist>limit) continue;
       let visible = all;
@@ -166,6 +166,8 @@ export function scopeView(game) {
       count=2;
     }
     if (everything!==all || count!==live) { all=everything; live=count; dirty=true; }
+    const under = !!window.Atlantis?.g?.visible;
+    if (under!==sea) { sea=under; dirty=true; }
     if (!dirty) return;
     dirty=false;
     for (const S of this.sets) {
@@ -176,7 +178,7 @@ export function scopeView(game) {
       S.nHi=set.hi.count;
     }
     for (const set of sets.values()) {
-      if (!set.fixed) continue;
+      if (!set.fixed || (set.close && !sea)) continue;
       if (set.version!==undefined && set.hi.instanceMatrix.version!==set.version) release(set);
       else pack(set);
     }
@@ -208,8 +210,9 @@ export function scopeView(game) {
     const g=o.geometry, faces=(g.index || g.attributes.position)?.count/3;
     if (faces*o.count<7000 || g.drawRange.count!==Infinity) return;
     if (Object.values(g.attributes).some(a => a.isInstancedBufferAttribute)) return;
-    // Leave anything that belongs to a moving or hidden group alone.
-    for (let p=o; p && p!==game.scene; p=p.parent) if (!p.visible) return;
+    // Leave anything that belongs to a moving or hidden group alone. The
+    // city under the sea is only switched off while you're far from it.
+    for (let p=o; p && p!==game.scene; p=p.parent) if (!p.visible && p!==window.Atlantis?.g) return;
     if (!o.boundingSphere) o.computeBoundingSphere();
     if (o.boundingSphere.radius<130) return;
     fixed.push([o,o.instanceMatrix.version]);
@@ -224,6 +227,8 @@ export function scopeView(game) {
       const set=adopt(o,null,new Float32Array(o.instanceMatrix.array),
         o.instanceColor && new Float32Array(o.instanceColor.array),n,0);
       set.fixed=true;
+      // The water hides everything past 240 m, and the mirror sees less.
+      for (let p=o.parent; p; p=p.parent) if (p===window.Atlantis?.g) { set.close=70; set.limit=270*270; }
       // Meadow flowers are under three pixels tall from here.
       if (o.material.customProgramCacheKey?.().endsWith('|brushmeadow')) set.limit=300*300;
       o.setMatrixAt=(i,m) => { m.toArray(set.mats,i*16); dirty=true; };

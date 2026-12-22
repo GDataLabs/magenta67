@@ -207,6 +207,7 @@ self.addEventListener('activate', (e) => {
   // files from it, never this version's (textures are addressed by a hash of their bytes: assets/x.webp?h=...)
   e.waitUntil(caches.keys()
     .then((keys) => { const old = keys.filter((k) => k.startsWith('m67-') && k !== CACHE && k !== CARS); return Promise.all(old.slice(0, -1).map((k) => caches.delete(k))); })
+    .then(async () => { for (const k of await caches.keys()) { if (!k.startsWith('m67-') || k === CARS) continue; const c = await caches.open(k); for (const q of await c.keys()) { const p = new URL(q.url).pathname; if (p.includes('/coast/') && /(\/|\.html)$/.test(p)) await c.delete(q); } } }) // (the Sunset Coast pages kept by earlier versions)
     .then(() => self.clients.claim()));
 });
 
@@ -234,15 +235,19 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  if (req.mode === 'navigate' && (url.pathname === root || url.pathname === root + 'index.html')) {   // (the game's page only: not e.g. preview.jpg opened on its own)
+  // Every page comes from the network first, saved copies are for when there isn't one: the game, Sunset Coast (coast/) and its
+  // comparison, and the layout Sunset Coast fetches from index.html. (Only the game's own page used to: coast/ was kept the first
+  // time it was opened and served from then on, so a new version of Sunset Coast never reached anyone who had played it before)
+  if (/(\/|\.html)$/.test(url.pathname)) {
+    const page = url.pathname === root || url.pathname === root + 'index.html' ? './' : url.pathname;
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
       try {
         const net = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('slow network')), 4000))]);
-        if (net.ok) c.put('./', net.clone());
+        if (net.ok) c.put(page, net.clone());
         return net;
       } catch (err) {
-        return (await c.match('./')) || (await caches.match('./')) || Response.error();
+        return (await c.match(page)) || (await caches.match(page)) || Response.error();
       }
     })());
     return;
@@ -256,7 +261,7 @@ self.addEventListener('fetch', (e) => {
       if (r.status === 200) c.put(req, r.clone());
       return r;
     } catch (err) {
-      const loose = await caches.match(req, { ignoreSearch: true });
+      const loose = !/\.m?js$/.test(url.pathname) && await caches.match(req, { ignoreSearch: true }); // (never another version's code)
       if (loose) return loose;
       throw err;
     }

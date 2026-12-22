@@ -1,5 +1,5 @@
-import { assemble, color, lock, oval } from './animal-models.js?v=7';
-import { brush, lightGLSL } from './brush.js?v=7';
+import { assemble, color, lock, oval } from './animal-models.js?v=8';
+import { brush, lightGLSL } from './brush.js?v=8';
 
 const ink=0x171739, foam=0xfff3cf, turquoise=0x2abab7, signs=[-1,1];
 
@@ -54,34 +54,72 @@ function seaTurtle() {
   return assemble(parts);
 }
 
-// The reef rays hinge at the shoulder. In Atlantis the original vertex
-// shader bends both fins using the distance to the spine instead.
+// The reef rays hinge at the shoulder. In Atlantis one vertex shader rolls
+// a wave from the shoulders out to the tips.
+//
+// Seen from above, x is the span (0 at the spine, 1 at the tip). The front
+// edge sweeps back in one long curve, the rear edge is hollow.
+const SPAN=3.35;
+const front=s=>1.34-.42*s**1.3-1.92*s**2.7;
+const rear=s=>-1.18+1.62*s-1.44*s*s;
+
 function manta() {
   const T=window.THREE;
-  const body=[
-    oval([0,.035,.05],[.648,.239,1.524],0x244696,0,14),
-    oval([0,-.024,.174],[.564,.188,1.377],0xe2ffef,0,12),
-    color(new T.ConeGeometry(.089,3.46,7).rotateX(-Math.PI/2).translate(0,.001,-2.525),ink)
-  ];
-  for(const s of signs) {
-    body.push(lock([s*.361,.001,.946],[s*.736,.138,1.775],.162,0x224187,turquoise,[s*.07,-.07,.069]));
+  const across=15, along=9, pos=[], idx=[];
+  for (const side of [1,-1]) {
+    const base=pos.length/3;
+    for (let i=0;i<=across;i++) {
+      const s=(i/across)**.9, a=front(s), b=rear(s);
+      // The tips rest curled up and back.
+      const lift=.10*s-.30*s*s+.62*s**4;
+      for (let j=0;j<=along;j++) {
+        const f=j/along;
+        const thick=(.27*(1-s)**1.7+.055*(1-s**3))*Math.sin(Math.PI*f**.62)**.8;
+        pos.push(SPAN*s,lift+(side>0 ? thick : -.62*thick),a+(b-a)*f);
+        if (i && j) {
+          const q=base+i*(along+1)+j, l=q-1, k=q-along-1, n=k-1;
+          if (side>0) idx.push(n,l,k,k,l,q); else idx.push(n,k,l,k,q,l);
+        }
+      }
+    }
   }
-  eyePair(body,.402,.125,1.032,.092);
-  const surface = new T.SphereGeometry(1,16,16);
-  const p=surface.attributes.position,uv=surface.attributes.uv;
-  for(let i=0;i<p.count;i++) {
-    const u=uv.getY(i), a=uv.getX(i)*2*Math.PI;
-    const span=(1-u)*(1.26-.5*u);
-    p.setXYZ(i,2.79*u,.145*(1-u)*Math.sin(a),.16-.77*u+span*Math.cos(a));
+  const fin=new T.BufferGeometry();
+  fin.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  fin.setIndex(idx);
+  fin.computeVertexNormals();
+
+  const back=0x2b3f9e, belly=0xf4f3e6;
+  const parts=[];
+  const hull=new T.SphereGeometry(1,16,12), p=hull.attributes.position;
+  for (let i=0;i<p.count;i++) {
+    const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+    // A broad, blunt head tapering into the root of the tail.
+    const w=.60*(1-.52*Math.max(0,-z)**1.5), h=(y>0 ? .345 : .235)*(1-.55*Math.max(0,-z));
+    p.setXYZ(i,x*w,y*h,(z>0 ? 1.36 : 1.62)*Math.sign(z)*Math.abs(z)**.92+.05);
   }
-  surface.computeVertexNormals();
-  paint(surface,(x,y,z,ny)=>ny>.4 ? 0xbeeee8 : x>2.2 ? ink : z>.52-.3*x ? turquoise : 0x203b91);
-  const fin=[surface];
-  for(let i=0;i<6;i++) {
-    const x=.64+i*.256;
-    fin.push(oval([x,.142*(1-x/2.79),.16-x*.276],[.079,.017,.053],0x8ef9db,0,6));
+  hull.computeVertexNormals();
+  parts.push(paint(hull,(x,y,z,ny)=>ny<-.25 ? belly : back));
+  // A whip of a tail and the small fin at its root.
+  const tail=new T.CylinderGeometry(.016,.075,3.5,6,6).rotateX(-Math.PI/2).translate(0,.02,-3.15);
+  const q=tail.attributes.position;
+  for (let i=0;i<q.count;i++) q.setY(i,q.getY(i)+.035*(q.getZ(i)+1.4)**2*.5);
+  parts.push(color(tail,ink));
+  parts.push(lock([0,.12,-1.02],[0,.36,-1.62],.10,back,back,[0,.05,.03],.28));
+  // The two lobes that roll forward from the corners of the mouth.
+  for (const s of signs) {
+    const lobe=new T.SphereGeometry(1,8,10), l=lobe.attributes.position;
+    for (let i=0;i<l.count;i++) {
+      const t=(1-l.getY(i))/2, w=.17*(1-.45*t)+.02;
+      l.setXYZ(i,s*(.50+.10*Math.sin(Math.PI*t)-.17*t*t+l.getX(i)*.055),
+        .02-.27*t*t+l.getZ(i)*w,1.06+1.02*t);
+    }
+    if (s>0) lobe.computeVertexNormals();
+    else { lobe.setIndex([...lobe.index.array].reverse()); lobe.computeVertexNormals(); }
+    parts.push(color(lobe,0x223283));
+    parts.push(oval([s*.575,.075,1.02],[.065,.085,.10],ink,0,8));
+    parts.push(oval([s*.622,.108,1.055],[.022,.026,.026],foam,0,5));
   }
-  return [assemble(body),assemble(fin)];
+  return [assemble(parts),paint(fin,(x,y,z,ny)=>ny<0 ? belly : back)];
 }
 
 function whale() {
@@ -123,7 +161,7 @@ function cetacean(geo,kind) {
 const seaLight = `
   {
     vec3 N = inverseTransformDirection(normal,viewMatrix);
-    float sun = smoothstep(.11,.22,dot(N,coastSun));
+    float sun = smoothstep(SUN,dot(N,coastSun));
     float rim = 1.-smoothstep(.05,.44,abs(dot(normal,normalize(vViewPosition))));
     vec3 base = diffuseColor.rgb*mix(vec3(.27,.35,.69),vec3(.92,.83,.73),sun);
     base += vec3(.012,.027,.053)+rim*vec3(.061,.22,.33)*smoothstep(.1,.5,N.y);
@@ -131,6 +169,27 @@ const seaLight = `
   }`;
 
 const markings = {
+  manta:`
+    float reach=abs(vFish.x)/3.35;
+    float under=smoothstep(.05,-.30,vFishN.y);
+    vec3 top=mix(vec3(.030,.040,.215),vec3(.060,.200,.520),smoothstep(.02,.75,reach));
+    // Pale shoulder flashes, hooked back over the wing roots.
+    float sweep=vFish.z-.66+.62*(abs(vFish.x)-.40)-.42*(abs(vFish.x)-.95)*(abs(vFish.x)-.95);
+    float hook=(1.-smoothstep(.055,.15,abs(sweep)/(1.35-.72*min(1.7,abs(vFish.x)))))
+      *smoothstep(.34,.50,abs(vFish.x))*(1.-smoothstep(1.15,1.75,abs(vFish.x)));
+    top=mix(top,vec3(.22,.52,.80),.7*hook);
+    vec2 cell=fract(vFish.xz*2.35+vec2(0.,.5*floor(vFish.x*2.35)))-.5;
+    float spots=1.-smoothstep(.085,.125,length(cell));
+    top=mix(top,vec3(.13,.62,.70),.8*spots*smoothstep(.20,.32,reach)*(1.-smoothstep(.72,.9,reach)));
+    vec3 low=mix(vec3(.93,.90,.80),vec3(.48,.62,.78),smoothstep(.35,.95,reach));
+    // Five gill slits on each side of the chest.
+    float gill=abs(fract((vFish.z+.30*abs(vFish.x))*4.6)-.5);
+    low=mix(low,vec3(.05,.045,.17),(1.-smoothstep(.09,.15,gill))*step(.17,abs(vFish.x))*step(abs(vFish.x),.43)
+      *step(-.38,vFish.z)*step(vFish.z,.70));
+    low=mix(low,vec3(.10,.12,.34),smoothstep(.80,.93,reach));
+    if (vFish.z>-1.5 && vFish.z<1.2) diffuseColor.rgb=mix(top,low,under);
+    else if (vFish.z<-1.5) diffuseColor.rgb=vec3(.022,.024,.10);`,
+
   fish:`
     float band=abs(vFish.z+.079-.14*vFish.y);
     vec3 body=diffuseColor.rgb*1.43;
@@ -175,21 +234,25 @@ export function paintMarine({SimpleShade},light,warm) {
   const {Atlantis:A,Pod,PodRace:E,ReefLife:reef,RideBreach} = window;
   if (!A?.fish) return;
   const seen=new Set();
-  function wet(mesh,kind) {
+  function wet(mesh,kind,stage=true) {
     if (!mesh) return;
     const full=SimpleShade.full(mesh.material);
     for(const mat of [full,mesh.material,SimpleShade.simOf.get(full)]) {
       if (!mat || seen.has(mat)) continue;
       seen.add(mat);
       brush(mat,'marine-'+kind,light,shader=>{
-        shader.vertexShader='varying vec3 vFish;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-          '#include <begin_vertex>\n vFish = position;');
-        shader.fragmentShader=lightGLSL+'varying vec3 vFish;\n'+shader.fragmentShader
+        shader.vertexShader='varying vec3 vFish; varying vec3 vFishN;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\n vFish = position; vFishN = normal;')
+          .replace('transformed.y += sin(uT * 1.6 + ip.x * 0.05) * 0.55 * abs(position.x);',`
+            float span=abs(position.x)/4.05, beat=uT*1.45+ip.x*.05;
+            transformed.y+=sin(beat-1.35*span+.22*position.z)*1.55*pow(span,1.45);
+            transformed.x*=1.-.10*span*span*(1.+sin(beat-1.35*span));`);
+        shader.fragmentShader=lightGLSL+'varying vec3 vFish; varying vec3 vFishN;\n'+shader.fragmentShader
           .replace('#include <color_fragment>','#include <color_fragment>\n'+(markings[kind]||''))
-          .replace('#include <opaque_fragment>',seaLight+'\n#include <opaque_fragment>');
+          .replace('#include <opaque_fragment>',seaLight.replace('SUN',kind==='manta' ? '-.25,.55' : '.11,.22')+'\n#include <opaque_fragment>');
       });
     }
-    warm.push(mesh);
+    if(stage) warm.push(mesh);
   }
   const T=window.THREE;
   A.fish.geometry=assemble([
@@ -227,7 +290,9 @@ export function paintMarine({SimpleShade},light,warm) {
   warm.push(A.jelly);
 
   const [spine,wing]=manta();
-  const open=assemble([spine,wing,wing.clone().scale(-1,1,1)]).scale(1.21,1,1.12);
+  const other=wing.clone().scale(-1,1,1);
+  other.setIndex([...other.index.array].reverse());
+  const open=assemble([spine,wing,other]).scale(1.21,1,1.12);
   A.rays.geometry=open;
   A.rayMat.color.setHex(0xffffff);
   A.rayMat.vertexColors=true;
@@ -265,8 +330,12 @@ export function paintMarine({SimpleShade},light,warm) {
   }
   for(const {m} of reef?.whales||[]) dressWhale(m);
   if(RideBreach?.whale) dressWhale(RideBreach.whale);
+  const raySkin=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  if(reef?.rays?.length) wet({material:raySkin},'manta',false);
   for(const {g,w1,w2} of reef?.rays||[]) {
     g.children[0].geometry=spine;
     w1.geometry=w2.geometry=wing;
+    for(const m of [g.children[0],w1,w2]) m.material=raySkin;
+    if(g===reef.rays[0].g) warm.push(w1);
   }
 }

@@ -1,10 +1,11 @@
-import { brush, lightGLSL } from './brush.js?v=7';
-import { beamGLSL } from './night.js?v=7';
+import { brush, lightGLSL } from './brush.js?v=8';
+import { beamGLSL } from './night.js?v=8';
+import { deepGLSL } from './deep.js?v=8';
 
 // The ground has authored weights for grass, woodland, sand, rock and
 // snow. Work with those masks so the same marks follow the hillsides.
 function fields(sh) {
-  sh.fragmentShader = lightGLSL + beamGLSL + sh.fragmentShader
+  sh.fragmentShader = lightGLSL + beamGLSL + deepGLSL + sh.fragmentShader
     .replace('2.0 * gd * detK','1.22 * gd * detK')
     .replace('#include <opaque_fragment>', `
       {
@@ -31,7 +32,30 @@ function fields(sh) {
           float dry = 1.-.6*printLight.z;
           vec3 moon = mix(vec3(.004,.007,.026),vec3(.013,.030,.058),sun)+vec3(.018,.036,.062)*fleck;
           outgoingLight += printLight.y*dry*moon*(.5+.5*grass);
-          outgoingLight += headlamps(vGWP,tone)*dry*(diffuseColor.rgb*vec3(.95,.72,.42)+vec3(.030,.018,.008));
+          vec3 lamp = diffuseColor.rgb*vec3(.95,.72,.42)+vec3(.030,.018,.008);
+          outgoingLight += headlamps(vGWP,tone)*dry*lamp*smoothstep(-9.,-2.,vGWP.y);
+        }
+        // The deep sea bed: violet hollows and dusky rose sand, combed by
+        // the current, under a haze of the last light.
+        float sunk = smoothstep(-3.,-9.,vGWP.y);
+        if (sunk > 0.) {
+          vec2 q = vec2(.83*p.x+.55*p.y,.83*p.y-.55*p.x);
+          float dune = texture2D(coastGrain,q*vec2(.00035,.0011)).r;
+          float comb = texture2D(coastGrain,q*vec2(.0024,.0125)+dune*.014).r;
+          float spot = texture2D(coastGrain,p*vec2(.013,.017)).r;
+          vec3 up = normalize(cross(dFdx(vGWP),dFdy(vGWP)));
+          float slope = 1.-abs(up.y);
+          float rise = smoothstep(.36,.62,dune+.08*(comb-.5)-.5*slope);
+          vec3 low = mix(vec3(.060,.075,.275),vec3(.020,.185,.300),printLight.x);
+          vec3 sand = mix(vec3(.330,.185,.390),vec3(.330,.520,.440),printLight.x);
+          vec3 crest = mix(vec3(.700,.330,.340),vec3(.640,.760,.560),printLight.x);
+          vec3 bed = mix(low,sand,rise);
+          bed = mix(bed,crest,.38*smoothstep(.55,.70,comb)*rise);
+          bed = mix(bed,low*.8,.30*smoothstep(.74,.80,spot));
+          bed = mix(bed,vec3(.150,.085,.270),smoothstep(.12,.45,slope));
+          bed *= .22+.72*coastLight+.05*printLight.y;
+          vec3 pool = headlamps(vGWP,tone)*mix(vec3(.12,.26,.34),bed*2.2,.5);
+          outgoingLight = mix(outgoingLight,bed+pool+min(light,vec3(.9))*vec3(.10,.17,.21),sunk);
         }
       }
       #include <opaque_fragment>`);
