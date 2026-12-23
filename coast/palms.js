@@ -1,4 +1,4 @@
-import { brush } from './brush.js?v=15';
+import { brush } from './brush.js?v=16';
 
 // Reuse the instance transforms, distance culling, wind, impact animation
 // and collision volumes. The mirror and the sun use the same shorter mesh.

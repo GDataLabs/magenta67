@@ -19,28 +19,21 @@
   <link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Magenta '67">
   <link rel="icon" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="preload" href="coast/bayview.webp" as="image">
+  <link rel="preload" href="coast/bayview.webp" as="image" media="(max-width: 999.98px), (max-width: 1899.98px) and (max-resolution: 1.49dppx)">
+  <link rel="preload" href="coast/bayview2.webp" as="image" media="(min-width: 1900px), (min-width: 1000px) and (min-resolution: 1.5dppx)">
   <link rel="preload" as="image" href="coast/cirrus.webp" crossorigin="anonymous">
   <link rel="preload" as="image" href="coast/cinema.svg">
   <link rel="preload" as="image" href="coast/garage.svg">
-  <link rel="stylesheet" href="coast/coast.css?v=15">
-  <script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"./coast/three.js?v=15"}}</script>
-  <link rel="modulepreload" href="coast/three.js?v=15">
+  <link rel="stylesheet" href="coast/coast.css?v=16">
+  <script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"./coast/three.js?v=16"}}</script>
+  <link rel="modulepreload" href="coast/three.js?v=16">
   <script>if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:' && !/(^|\.)crazygames\./i.test(location.hostname)) { addEventListener('load', () => navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {})); let m67sw = !!navigator.serviceWorker.controller, m67ask = false; if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages(); navigator.serviceWorker.addEventListener('message', (ev) => { const d = ev.data; if (!m67ask || !d || d.t !== 'm67-cache') return; m67ask = false;  const mine = (document.querySelector('meta[name="m67-build"]') || {}).content; if (d.build && mine && String(d.build).split('-')[0] !== mine && !window.__game) location.reload(); }); navigator.serviceWorker.addEventListener('controllerchange', () => { if (m67sw) { const c = navigator.serviceWorker.controller; if (c) { m67ask = true; c.postMessage('m67-cache-status'); } } m67sw = true; }); }</script>
 </head>
 <body>
   <div id="loading">
     <div class="art" aria-hidden="true"><i></i><i></i><i></i></div>
     <header>
-      <div class="studio">
-        <svg viewBox="0 0 76 32" aria-hidden="true">
-          <path d="M1 7h21l-2 4H5zm7 7h12v4h-8zm7 7h6l3 5h-4zM75 7H54l2 4h15zm-7 7H56v4h8zm-7 7h-6l-3 5h4z"/>
-          <path fill="#ffcb66" d="M23 16a15 15 0 1 1 30 0z"/>
-          <path fill="#ff855b" d="M23 18h30l-1 3H24z"/>
-          <path fill="#ff537a" d="M25 23h26l-3 3H28z"/>
-          <path fill="#ff3582" d="M29 28h18q-9 6-18 0"/>
-        </svg>
-        G-Data Labs
+      <div class="studio"><img src="coast/gdatalabs.webp" width="387" height="420" alt=""> G-Data Labs
       </div>
       <div class="utilities">
         <button type="button" id="sound" aria-label="Mute sound" title="Mute sound" aria-pressed="false">
@@ -62,6 +55,6 @@
     </div>
     <template id="start-label">Start driving<svg viewBox="0 0 42 24" aria-hidden="true"><path d="M0 1h8l9 11-9 11H0l9-11z" opacity=".4"/><path d="M12 1h8l9 11-9 11h-8l9-11z" opacity=".7"/><path d="M24 1h8l9 11-9 11h-8l9-11z"/></svg></template>
   </div>
-  <script type="module" src="coast/preview.js?v=15"></script>
+  <script type="module" src="coast/preview.js?v=16"></script>
 </body>
 </html>

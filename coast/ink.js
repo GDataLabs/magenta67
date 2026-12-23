@@ -89,14 +89,15 @@ export function installInk(game, { Post, Upscale }, printLight) {
     }
     return to.call(this,level);
   };
-  const inkScale = () => Lite.level && Res.scale >= .995 ? .875 : 1;
+  // Only where pixels are small: on a 1x monitor every one of them shows.
+  const inkScale = () => Lite.level && Res.scale >= .995 && game.renderer.getPixelRatio() >= 1.5 ? .875 : 1;
   // Make the separate build and its internal target identifiable in a
   // copied smoothness report. The engine's resolution field stays intact.
   const settings = Hitch.settings;
   Hitch.settings = function () {
     const report = settings.call(this);
     if (report) {
-      report.art = 'Sunset Coast 15';
+      report.art = 'Sunset Coast 16';
       report.artScale = Post.enabled && !Upscale.on() && !window.Split.on && !window.VR.on
         ? Math.round(100*inkScale()) : 100;
     }

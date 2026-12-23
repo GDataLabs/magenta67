@@ -1,4 +1,4 @@
-import { brush } from './brush.js?v=15';
+import { brush } from './brush.js?v=16';
 
 // Fire as cut paper: four flat inks with torn, licking edges. The engine
 // still lights, times and moves every flame. Only the drawing changes.
@@ -99,11 +99,13 @@ function nitrous(T,NosFX,light,time,warm) {
         vLong=len;
         vAlong=reach;
         vec2 p=a.xy+dir*vAt.x+vec2(-dir.y,dir.x)*vAt.y;
-        // Which way is up, along and across the jet. A little nearer the eye,
-        // so that a road rising behind the car doesn't cut the card in half.
+        // Which way is up, along and across the jet. The depth is the jet's own
+        // at each end: from behind the car the tip is metres nearer than the
+        // pipe, and at the pipe's depth the road under it covered the flame.
+        // A little nearer the eye still, for the road's own thickness.
         vec2 up=viewMatrix[1].xy;
         vUp=vec2(dot(up,dir),dot(up,vec2(-dir.y,dir.x)));
-        vec4 near=projectionMatrix*vec4(p,a.z+.45,1.), clip=projectionMatrix*vec4(p,a.z,1.);
+        vec4 near=projectionMatrix*vec4(p,min(mix(a.z,b.z,position.x)+.45,-.32),1.), clip=projectionMatrix*vec4(p,a.z,1.);
         gl_Position=vec4(clip.xy,near.z/near.w*clip.w,clip.w);
       }`,
     fragmentShader:inks+`varying vec2 vAt; varying float vLong; varying float vAlong; varying vec2 vUp; uniform vec2 road; uniform float width;
