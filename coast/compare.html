@@ -90,7 +90,7 @@
       <input type="range" min="0" max="100" value="38" aria-label="Original view percentage" aria-describedby="instructions">
       <i aria-hidden="true"></i>
     </figure>
-    <footer><span id="instructions" role="status">Drag the divider to compare.</span><a href="./?v=12">Drive Sunset Coast ›</a></footer>
+    <footer><span id="instructions" role="status">Drag the divider to compare.</span><a href="./?v=13">Drive Sunset Coast ›</a></footer>
   </main>
   <script>
     const slider = document.querySelector('input');
@@ -131,7 +131,7 @@
       const [id,title,place,before,after] = scenes[i];
       menu.selectedIndex=i;
       frame.setAttribute('aria-busy','true');
-      const pair = i ? ['5','6'].map(v=>'wildlife/'+id+'-'+v+'.webp') : ['original.webp','poster.webp?v=12'];
+      const pair = i ? ['5','6'].map(v=>'wildlife/'+id+'-'+v+'.webp') : ['original.webp','poster.webp?v=13'];
       const labels = i ? ['Coast 5','Coast 6'] : ['Original','Sunset Coast'];
       const images = pair.map((src,index) => {
         const img = new Image();

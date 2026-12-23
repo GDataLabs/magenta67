@@ -1,4 +1,4 @@
-import { brush } from './brush.js?v=12';
+import { brush } from './brush.js?v=13';
 
 // Fire as cut paper: four flat inks with torn, licking edges. The engine
 // still lights, times and moves every flame. Only the drawing changes.

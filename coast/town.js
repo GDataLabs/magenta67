@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=12';
+import { brush, lightGLSL } from './brush.js?v=13';
 
 // The town, drawn from scratch. The scanned models had their grime and
 // shadows baked in, and their windows and railings had melted. These have
@@ -9,12 +9,12 @@ import { brush, lightGLSL } from './brush.js?v=12';
 // Every building keeps the footprint of the one it replaces, because the
 // car still collides with the outline the engine worked out from that.
 
-const PLAIN=0, SIDING=1, BRICK=2, SHINGLE=3, STUCCO=4, GLASS=5, SEAM=6, LOG=7, STONE=8, GLOW=9, STRIPE=10, SLAB=11, STEEL=12, SHOP=13;
+export const PLAIN=0, SIDING=1, BRICK=2, SHINGLE=3, STUCCO=4, GLASS=5, SEAM=6, LOG=7, STONE=8, GLOW=9, STRIPE=10, SLAB=11, STEEL=12, SHOP=13;
 
-const WHITE=0xfff3df, CREAM=0xf6dfae, TEAL=0x17a3a6, MAGENTA=0xd61f78, RED=0xd43a2f, INK=0x2c2347, STONEWARE=0xa79bb0,
+export const WHITE=0xfff3df, CREAM=0xf6dfae, TEAL=0x17a3a6, MAGENTA=0xd61f78, RED=0xd43a2f, INK=0x2c2347, STONEWARE=0xa79bb0,
   ORANGE=0xf0692e, NAVY=0x5b6079, SILVER=0xc3cbe4, WOOD=0xc2702c, PINE=0x1f7a5c, GOLD=0xffc24a, BODY=0xffffff;
 
-class Kit {
+export class Kit {
   constructor(fine) {
     this.fine=fine;
     this.pos=[]; this.nor=[]; this.col=[]; this.tile=[]; this.kind=[]; this.idx=[];
@@ -713,6 +713,17 @@ const paint=`
     outgoingLight=c+outgoingLight*(.12+.40*night)*(1.-glow);
   }`;
 
+// The same paint for things that were made without it: benches, a riverboat,
+// the pits. They have no boards or bricks, only their own colours.
+export function paintProp(mat,light) {
+  brush(mat,'prop',light,sh=>{
+    sh.fragmentShader=lightGLSL+sh.fragmentShader.replace('#include <opaque_fragment>',`
+      vec3 propAt=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+      vec4 vTile=vec4(propAt.x+propAt.z,propAt.y,0.,0.); vec2 vWood=vec2(4.,.31); vec3 vLot=vec3(0.,9.,0.); float vHome=0.;
+      `+paint+'\n#include <opaque_fragment>');
+  });
+}
+
 export function buildTown(game,{ SimpleShade },light,warm) {
   const T=window.THREE, { World, InstLod, ShadowNear, BLD_HQ }=window;
   if (!BLD_HQ || !World.bldHQ) return null;
@@ -726,7 +737,7 @@ export function buildTown(game,{ SimpleShade },light,warm) {
           if (wood.x>31.5) vColor*=instanceColor;
         #endif`)
       .replace('#include <begin_vertex>',`#include <begin_vertex>
-        vTile=tile; vWood=wood; vLot=position; vHome=0.;
+        vTile=tile; vWood=wood; vLot=position-vec3(0.,uv.y,0.); vHome=0.;
         #ifdef USE_INSTANCING
           vHome=fract(dot(instanceMatrix[3].xz,vec2(.137,.311)));
         #endif`);
