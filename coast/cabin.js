@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=14';
+import { brush, lightGLSL } from './brush.js?v=15';
 
 // The driver's seat, drawn like the world outside. Plum and wine shapes
 // replace the photographic vinyl grain, and the sun comes in through the
@@ -6,6 +6,7 @@ import { brush, lightGLSL } from './brush.js?v=14';
 // The shapes slide over the dash as the car turns.
 const cabinGLSL = lightGLSL + `
   uniform mat4 cabin;
+  uniform vec4 dialInk;
   float pane(vec2 p, vec2 lo, vec2 hi, float soft) {
     vec2 a=smoothstep(lo-soft,lo+soft,p)*(1.-smoothstep(hi-soft,hi+soft,p));
     return a.x*a.y;
@@ -48,9 +49,10 @@ const start = `
     float rim=pow(1.-abs(dot(gn,toEye)),3.);
     vec3 sunInk=mix(vec3(1.15,.43,.20),vec3(1.08,.93,.70),day);
     vec3 skyInk=mix(mix(vec3(.62,.17,.42),vec3(.42,.62,.88),day),vec3(.07,.10,.30),night);
-    // The instruments glow on what's around them after dark.
+    // The instruments glow on what's around them after dark: blue, and red
+    // in the afterburner, when it is strong enough to show by day.
     float gauges=exp(-dot((q-vec3(.36,.90,.26))*vec3(.8,1.5,1.4),(q-vec3(.36,.90,.26))*vec3(.8,1.5,1.4))/.055);
-    vec3 dials=night*gauges*vec3(.75,.27,.085)*(.35+.65*max(0.,.4-cn.z));
+    vec3 dials=max(night,dialInk.w)*gauges*dialInk.rgb*(.35+.65*max(0.,.4-cn.z));
     vec3 c;
 `;
 const end = `
@@ -112,7 +114,7 @@ const trim = {
 const other = { chrome:['metal',metal], alu:['metal',metal], wood:['wood',wood] };
 
 export function paintCabin(game,{ Cockpit },light,warm) {
-  const T=window.THREE, uniforms={ ...light, cabin:{ value:new T.Matrix4() } };
+  const T=window.THREE, uniforms={ ...light, cabin:{ value:new T.Matrix4() }, dialInk:{ value:new T.Vector4(.12,.30,.95,0) } };
   const board=new T.PlaneGeometry();
   let count=0;
   function dress() {
@@ -140,6 +142,9 @@ export function paintCabin(game,{ Cockpit },light,warm) {
     sync.call(this,g);
     if (!this.root) return;
     dress();
+    this.night=light.printLight?.value.y ?? 0;
+    const red=this.burnK||0;
+    uniforms.dialInk.value.set(.12+.38*red,.30-.25*red,.95-.91*red,.35*red);
     const frame=this.frame({ mesh:this.root });
     frame.updateWorldMatrix(true,false);
     uniforms.cabin.value.copy(frame.matrixWorld).invert();

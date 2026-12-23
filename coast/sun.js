@@ -1,4 +1,4 @@
-import { appleMobile } from './mobile.js?v=14';
+import { appleMobile } from './mobile.js?v=15';
 
 // Low sunlight spilling around rooftops and palm fronds. It runs inside
 // the existing grading pass: a warm glow, plus a few steps towards the
