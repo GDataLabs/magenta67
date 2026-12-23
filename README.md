@@ -26,7 +26,7 @@ On a phone, on-screen pedals and steering appear automatically.
 
 ## About this repo
 
-This repo holds the playable build: a static site with no build step. `index.html` loads `game.js` (the whole game, built with [three.js](https://threejs.org)) and the sounds in `sfx/`. It deploys to Vercel as is.
+This repo holds the playable build: a static site with no build step. `index.html` is the game's page (the Sunset Coast look, in `coast/`; the original look is at `classic/`). It loads `game.js` (the whole game, built with [three.js](https://threejs.org)) and the sounds in `sfx/`. It deploys to Vercel as is.
 
 `api/car/` holds the small server functions for Build my car (Vercel installs what they need from `package.json`). They keep players' photos and cars in a private Vercel Blob store and never put a key in the code: everything secret is a Vercel environment variable.
 

@@ -1,18 +1,38 @@
-import { styleDrive } from './drive.js?v=13';
-import { installSteering } from './handling.js?v=13';
-import { phoneDefaults } from './mobile.js?v=13';
+import { styleDrive } from './drive.js?v=14';
+import { installSteering } from './handling.js?v=14';
+import { phoneDefaults } from './mobile.js?v=14';
 
 const loading = document.querySelector('#loading');
 const sound = document.querySelector('#sound');
 const expand = document.querySelector('#expand');
 const start = document.querySelector('#ld-go');
 
-// Only this document uses a separate save slot. Never change Storage.prototype
-// or copy a player ID, car, or progress from the main game.
+// This game keeps its saves apart from the original's (now at classic/).
+// Never change Storage.prototype.
+//
+// Someone who only ever played the original arrives here with a career and a
+// car already, so the first visit starts from a copy of them. The original's
+// saves stay as they were. A career already begun here is never touched. Its
+// graphics settings aren't copied, as they were tuned for the other look.
+function bringProgress(disk, prefix) {
+  const done = prefix + 'm67-moved';
+  if (disk.getItem(done)) return;
+  try {
+    if (!disk.getItem(prefix + 'm67-profile') && !disk.getItem(prefix + 'm67-career')) {
+      const skip = /^m67-(gfx|lite|ups|fps|simple|hitch|save|moved|ghost)/;
+      for (const k of Object.keys(disk)) {
+        if (k.startsWith('m67-') && !skip.test(k) && disk.getItem(prefix + k) === null) disk.setItem(prefix + k, disk.getItem(k));
+      }
+    }
+    disk.setItem(done, '1');
+  } catch (err) { console.warn('Progress not copied', err); }
+}
+
 function isolateSaves() {
   let disk;
   try { disk = window.localStorage; } catch { return; } // Storage disabled by browser.
   const prefix = 'sunset-coast:';
+  bringProgress(disk, prefix);
   const keys = () => Object.keys(disk).filter(k => k.startsWith(prefix));
   Object.defineProperty(window, 'localStorage', { value: {
     getItem: k => disk.getItem(prefix + k) ?? (Object.hasOwn(phoneDefaults,k) ? phoneDefaults[k] : null),
@@ -24,13 +44,10 @@ function isolateSaves() {
   } });
 }
 
-// The original game's offline cache can hold an earlier copy of /coast/.
-// Share just this release's version and the room code, never a guest's
-// query parameters. Embedded hosts keep their own invite mechanism.
+// Share just the site and the room code, never a guest's query parameters.
+// Embedded hosts keep their own invite mechanism.
 async function copyCoastInvite() {
-  const module = new URL(import.meta.url);
-  const link = new URL('./',module);
-  link.search = module.search;
+  const link = new URL('../', import.meta.url);
   link.hash = 'room=' + this.code;
   try {
     await navigator.clipboard.writeText(link.href);
@@ -76,9 +93,9 @@ document.addEventListener('fullscreenchange', () => {
 
 async function boot() {
   isolateSaves();
-  // Import only the shared interface and styles. The main page's scripts
-  // (including its service-worker registration) stay in the original page.
-  const response = await fetch('index.html');
+  // Import only the shared interface and styles from the original's page.
+  // This page has its own copy of its service-worker registration.
+  const response = await fetch('classic/');
   if (!response.ok) throw new Error('Game layout unavailable');
   const shell = new DOMParser().parseFromString(await response.text(), 'text/html');
   const app = shell.querySelector('#app');

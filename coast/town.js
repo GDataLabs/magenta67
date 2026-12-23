@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=13';
+import { brush, lightGLSL } from './brush.js?v=14';
 
 // The town, drawn from scratch. The scanned models had their grime and
 // shadows baked in, and their windows and railings had melted. These have

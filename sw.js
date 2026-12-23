@@ -6,7 +6,7 @@
 //  - other sites (online play's server, anything else): left alone
 //  - api/ (v16.0, Build my car): network only, except finished cars (api/car/geo), kept in 'm67cars-1'
 //  - a new build = a new sw.js = a new cache; the previous one is kept (for a page still running it), older ones deleted
-const BUILD = '0f33f8bdf4-25f815cc';
+const BUILD = '0f33f8bdf4-9d79f2b1';
 const CACHE = 'm67-' + BUILD;
 const CARS = 'm67cars-1'; // (players' own cars: not tied to a build, so a new version of the game keeps them)
 const PRECACHE = [
@@ -133,6 +133,47 @@ const PRECACHE = [
  "assets/peerjs.min.js",
  "assets/rival.json?v=48ef2743",
  "assets/three.module.min.js?v=1a86fc41",
+ "classic/",
+ "coast/animal-models.js?v=14",
+ "coast/bayview.js?v=14",
+ "coast/bayview.webp",
+ "coast/birds.js?v=14",
+ "coast/brush.js?v=14",
+ "coast/cabin.js?v=14",
+ "coast/cinema.svg",
+ "coast/cirrus.webp",
+ "coast/coast.css?v=14",
+ "coast/coats.js?v=14",
+ "coast/deep.js?v=14",
+ "coast/drive.js?v=14",
+ "coast/fire.js?v=14",
+ "coast/garage.svg",
+ "coast/handling.js?v=14",
+ "coast/horizon.js?v=14",
+ "coast/ink.js?v=14",
+ "coast/land.js?v=14",
+ "coast/map.js?v=14",
+ "coast/marine.js?v=14",
+ "coast/mobile.js?v=14",
+ "coast/night.js?v=14",
+ "coast/oldtown.js?v=14",
+ "coast/paint.js?v=14",
+ "coast/palms.js?v=14",
+ "coast/preview.js?v=14",
+ "coast/props.js?v=14",
+ "coast/render.js?v=14",
+ "coast/scope.js?v=14",
+ "coast/sea.js?v=14",
+ "coast/stars.js?v=14",
+ "coast/sun.js?v=14",
+ "coast/three.js?v=14",
+ "coast/town.js?v=14",
+ "coast/tracks.js?v=14",
+ "coast/traffic.js?v=14",
+ "coast/traffic.webp",
+ "coast/verge.js?v=14",
+ "coast/wildlife.js?v=14",
+ "coast/wordmark.svg",
  "favicon.png",
  "game.js?v=0f33f8bdf4",
  "icon-192.png",
@@ -189,6 +230,47 @@ const CORE = [
  "assets/basis/basis_transcoder.js",
  "assets/basis/basis_transcoder.wasm",
  "assets/three.module.min.js?v=1a86fc41",
+ "classic/",
+ "coast/animal-models.js?v=14",
+ "coast/bayview.js?v=14",
+ "coast/bayview.webp",
+ "coast/birds.js?v=14",
+ "coast/brush.js?v=14",
+ "coast/cabin.js?v=14",
+ "coast/cinema.svg",
+ "coast/cirrus.webp",
+ "coast/coast.css?v=14",
+ "coast/coats.js?v=14",
+ "coast/deep.js?v=14",
+ "coast/drive.js?v=14",
+ "coast/fire.js?v=14",
+ "coast/garage.svg",
+ "coast/handling.js?v=14",
+ "coast/horizon.js?v=14",
+ "coast/ink.js?v=14",
+ "coast/land.js?v=14",
+ "coast/map.js?v=14",
+ "coast/marine.js?v=14",
+ "coast/mobile.js?v=14",
+ "coast/night.js?v=14",
+ "coast/oldtown.js?v=14",
+ "coast/paint.js?v=14",
+ "coast/palms.js?v=14",
+ "coast/preview.js?v=14",
+ "coast/props.js?v=14",
+ "coast/render.js?v=14",
+ "coast/scope.js?v=14",
+ "coast/sea.js?v=14",
+ "coast/stars.js?v=14",
+ "coast/sun.js?v=14",
+ "coast/three.js?v=14",
+ "coast/town.js?v=14",
+ "coast/tracks.js?v=14",
+ "coast/traffic.js?v=14",
+ "coast/traffic.webp",
+ "coast/verge.js?v=14",
+ "coast/wildlife.js?v=14",
+ "coast/wordmark.svg",
  "favicon.png",
  "game.js?v=0f33f8bdf4",
  "icon-192.png",
@@ -244,11 +326,11 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  // Every page comes from the network first, saved copies are for when there isn't one: the game, Sunset Coast (coast/) and its
-  // comparison, and the layout Sunset Coast fetches from index.html. (Only the game's own page used to: coast/ was kept the first
+  // Every page comes from the network first, saved copies are for when there isn't one: the game (Sunset Coast, at the root since
+  // 23 Dec 2026), its comparison, and the original game (classic/), whose layout Sunset Coast fetches. (Only the game's own page used to: coast/ was kept the first
   // time it was opened and served from then on, so a new version of Sunset Coast never reached anyone who had played it before)
   if (/(\/|\.html)$/.test(url.pathname)) {
-    const page = url.pathname === root || url.pathname === root + 'index.html' ? './' : url.pathname;
+    const page = url.pathname === root || url.pathname === root + 'index.html' ? './' : url.pathname.replace(/\/index\.html$/, '/');
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
       try {

@@ -1,6 +1,6 @@
-import { brush, lightGLSL } from './brush.js?v=13';
-import { beamGLSL } from './night.js?v=13';
-import { spillGLSL, cinderGLSL } from './verge.js?v=13';
+import { brush, lightGLSL } from './brush.js?v=14';
+import { beamGLSL } from './night.js?v=14';
+import { spillGLSL, cinderGLSL } from './verge.js?v=14';
 
 // The game picks points on chrome that reflect the sun into the lens.
 // Keep that timing, occlusion and the glare toggle. Give each highlight

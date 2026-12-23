@@ -39,7 +39,7 @@ try {
     localStorage.setItem('m67-gfx','original-save-sentinel');
     Object.defineProperty(navigator,'getGamepads',{ value:() => [] });
   },{ touch, lite, iphone });
-  await page.goto('http://127.0.0.1:6767/coast/',{ timeout:90000 });
+  await page.goto('http://127.0.0.1:6767/',{ timeout:90000 });
   await page.waitForSelector('#loading.ready',{ timeout:120000 });
   const tests = await page.evaluate(async () => {
     const { checkHandling } = await import('/coast/check-handling.js');
