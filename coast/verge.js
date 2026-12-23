@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=11';
+import { brush, lightGLSL } from './brush.js?v=12';
 
 // Where the road meets the land. The engine lays one flat strip of dirt
 // under each road, cut dead straight on both sides. Lay it again as a band
@@ -116,14 +116,44 @@ export const cinderGLSL = `
   float cinder(vec2 p) { return 1.-smoothstep(285.,345.,distance(p,vec2(-105.,1142.))); }
 `;
 
+// The strips for the whole island were one mesh, drawn in full from anywhere.
+// Share its points between tiles, so that only those in view are drawn.
+function tiles(mesh) {
+  const T=window.THREE, g=mesh.geometry, p=g.attributes.position.array, order=g.index.array, lots=new Map(), side=340, made=[];
+  for (let i=0;i<order.length;i+=3) {
+    const a=order[i]*3, key=Math.floor(p[a]/side)+','+Math.floor(p[a+2]/side);
+    let lot=lots.get(key);
+    if (!lot) lots.set(key,lot=[]);
+    lot.push(order[i],order[i+1],order[i+2]);
+  }
+  const box=new T.Box3(), v=new T.Vector3();
+  for (const lot of lots.values()) {
+    const part=new T.BufferGeometry();
+    for (const name in g.attributes) part.setAttribute(name,g.attributes[name]);
+    part.setIndex(lot);
+    box.makeEmpty();
+    for (const i of lot) box.expandByPoint(v.fromArray(p,i*3));
+    part.boundingBox=box.clone();
+    part.boundingSphere=box.getBoundingSphere(new T.Sphere());
+    const tile=new T.Mesh(part,mesh.material);
+    tile.renderOrder=mesh.renderOrder; tile.receiveShadow=mesh.receiveShadow;
+    tile.matrixAutoUpdate=false; tile.matrix.copy(mesh.matrix);
+    mesh.parent.add(tile);
+    made.push(tile);
+  }
+  mesh.removeFromParent();
+  return made;
+}
+
 export function paintVerges({ scene },World,light) {
-  const mats=new Set(World.shoulderMats.filter(Boolean)), strips=[];
+  const mats=new Set(World.shoulderMats.filter(Boolean)), strips=[], all=[];
   scene.traverse(o=>{ if (o.isMesh && mats.has(o.material)) strips.push(o); });
   for (const mesh of strips) {
     const old=mesh.geometry;
     mesh.geometry=relay(old);
     old.dispose();
     mesh.renderOrder=-2; // Under the tyre marks and shadows drawn on the ground.
+    all.push(...tiles(mesh));
   }
   for (const mat of mats) {
     mat.transparent=true;
@@ -154,6 +184,12 @@ export function paintVerges({ scene },World,light) {
         #include <opaque_fragment>`);
     });
   }
+  // A couple of metres of dirt can't be made out from 600 m away.
+  let turn=0;
+  return ({ position:c })=>{
+    if (turn++%12) return;
+    for (const tile of all) { const { center:o,radius }=tile.geometry.boundingSphere; tile.visible=Math.hypot(o.x-c.x,o.y-c.y,o.z-c.z)<radius+600; }
+  };
 }
 
 // The other half of the seam: grit over the last hand's width of asphalt.

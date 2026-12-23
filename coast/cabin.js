@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=11';
+import { brush, lightGLSL } from './brush.js?v=12';
 
 // The driver's seat, drawn like the world outside. Plum and wine shapes
 // replace the photographic vinyl grain, and the sun comes in through the

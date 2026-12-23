@@ -1,4 +1,4 @@
-import { brush } from './brush.js?v=11';
+import { brush } from './brush.js?v=12';
 
 // Fire as cut paper: four flat inks with torn, licking edges. The engine
 // still lights, times and moves every flame. Only the drawing changes.
@@ -81,13 +81,14 @@ function nitrous(T,NosFX,light,time,warm) {
   geo.setIndex([0,2,1,1,2,3]);
   const base=new T.ShaderMaterial({
     uniforms:{ coastGrain:light.coastGrain, time, seed:{ value:0 }, reach:{ value:1 }, width:{ value:.2 }, power:{ value:0 },
+      road:{ value:new T.Vector2(9,9) }, lift:{ value:0 },
       c0:{ value:new T.Vector3() }, c1:{ value:new T.Vector3() }, c2:{ value:new T.Vector3() }, c3:{ value:new T.Vector3() } },
     transparent:true, depthWrite:false, side:T.DoubleSide, fog:false, toneMapped:false,
     blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor,
-    vertexShader:`uniform float reach; uniform float width; varying vec2 vAt; varying float vLong; varying float vAlong;
+    vertexShader:`uniform float reach; uniform float width; uniform float lift; varying vec2 vAt; varying float vLong; varying float vAlong; varying vec2 vUp;
       void main(){
         vec3 world=modelMatrix[3].xyz, back=-normalize(modelMatrix[2].xyz);
-        vec3 a=(viewMatrix*vec4(world,1.)).xyz, b=(viewMatrix*vec4(world+back*reach,1.)).xyz;
+        vec3 a=(viewMatrix*vec4(world,1.)).xyz, b=(viewMatrix*vec4(world+back*reach+vec3(0.,lift,0.),1.)).xyz;
         // Where the tip appears, measured in the plane of the pipe.
         vec2 tip=b.xy*(a.z/min(b.z,-.35))-a.xy;
         float len=min(length(tip),reach*2.2);
@@ -98,9 +99,14 @@ function nitrous(T,NosFX,light,time,warm) {
         vLong=len;
         vAlong=reach;
         vec2 p=a.xy+dir*vAt.x+vec2(-dir.y,dir.x)*vAt.y;
-        gl_Position=projectionMatrix*vec4(p,a.z,1.);
+        // Which way is up, along and across the jet. A little nearer the eye,
+        // so that a road rising behind the car doesn't cut the card in half.
+        vec2 up=viewMatrix[1].xy;
+        vUp=vec2(dot(up,dir),dot(up,vec2(-dir.y,dir.x)));
+        vec4 near=projectionMatrix*vec4(p,a.z+.45,1.), clip=projectionMatrix*vec4(p,a.z,1.);
+        gl_Position=vec4(clip.xy,near.z/near.w*clip.w,clip.w);
       }`,
-    fragmentShader:inks+`varying vec2 vAt; varying float vLong; varying float vAlong; uniform float width;
+    fragmentShader:inks+`varying vec2 vAt; varying float vLong; varying float vAlong; varying vec2 vUp; uniform vec2 road; uniform float width;
       uniform float time; uniform float seed; uniform float power; uniform vec3 c0; uniform vec3 c1; uniform vec3 c2; uniform vec3 c3;
       void main(){
         float len=max(vLong,.0001), v=clamp(vAt.x/len,0.,1.);
@@ -114,9 +120,15 @@ function nitrous(T,NosFX,light,time,warm) {
         float tear=.62*n+.38*m-.5;
         float bead=.13*sin(v*17.-time*2.5)*(1.-v)*side;
         float thick=width*((.80+.34*smoothstep(0.,.16,v))*pow(max(0.,1.-v),.72)+.05+bead);
+        // Height over the road. The jet can't go below it: it flattens there,
+        // spreads and burns along the surface in a ragged sheet.
+        float along=clamp(vAt.x/len,0.,1.), high=mix(road.x,road.y,along)+dot(off,vUp);
+        float hug=1.-smoothstep(.0,width*1.5,mix(road.x,road.y,along));
+        thick*=1.+.75*hug*(.35+.65*along);
         off.y+=tear*width*.9*v;
         float h=1.-length(off)/max(.004,thick)+tear*(.30+1.15*v)-.16*v;
-        float body=smoothstep(.0,.15,h)*smoothstep(.02,.22,power);
+        h+=.20*hug*(1.-smoothstep(0.,width*.8,high));
+        float body=smoothstep(.0,.15,h)*smoothstep(.02,.22,power)*smoothstep(-.03,.035,high+.05*tear);
         if(body<.01) discard;
         // Soft joins between the inks: hot gas, not cut paper.
         vec3 c=mix(c0,c1,smoothstep(.10,.27,h));
@@ -152,6 +164,20 @@ function nitrous(T,NosFX,light,time,warm) {
     u.power.value=f;
     u.reach.value=(1.15+.55*Math.min(1,V.speed/60))*flick*f*rig.scale*(1+2.5*b)*(1-.4*thin);
     u.width.value=(.165+.13*b)*(.6+.4*f)*rig.scale*(1+.5*thin);
+    // Where the road runs under the pipe and under the tip. On the walls and
+    // loops the car's own floor is the road, so nothing gets in the way.
+    const M=window.__moon, r=u.reach.value, w=u.width.value;
+    let near=9, far=9, lift=0;
+    if (M && !V.tw && !V.sph && V.pos.y<700) {
+      const m=rig.ink[0].matrixWorld.elements, l=-1/Math.hypot(m[8],m[9],m[10]);
+      const x=m[12]+m[8]*l*r, y=m[13]+m[9]*l*r, z=m[14]+m[10]*l*r;
+      near=m[13]-M.surfaceHeight(m[12],m[14],m[13]+.3);
+      const ground=M.surfaceHeight(x,z,Math.max(y,m[13])+.6);
+      lift=Math.max(0,ground+w*.42-y);
+      far=y+lift-ground;
+    }
+    u.road.value.set(Math.max(.02,near),far);
+    u.lift.value=lift;
     const look=looks[b>.35 ? 'burn' : rig.T===this.goldTex ? 'gold' : 'blue'];
     look.forEach((c,i)=>u['c'+i].value.fromArray(c));
     rig.mGlow.opacity=f*.42;
@@ -307,6 +333,64 @@ function lava(scene,SimpleShade,light) {
   });
 }
 
+// The lava tunnel's roof and the chamber's walls: crust that has cooled to
+// purple black. It wears the same Blender plates as the road, laid on from
+// three sides so nothing stretches, with only the widest cracks still alight,
+// more of them down by the troughs. What hangs from it (uv.x over 2) is black
+// at the root and runs through magenta and orange to yellow at the tip.
+function crust(tunnel,light,time) {
+  const { wallMat, chamberMat, floorMat }=tunnel;
+  if (!floorMat?.emissiveMap || !wallMat) return;
+  for (const mat of [wallMat,chamberMat]) {
+    const wall=mat===wallMat;
+    mat.flatShading=false;
+    brush(mat,wall ? 'crust' : 'crust-hall',{
+      coastGrain:light.coastGrain, coastTime:time,
+      crustHeat:{ value:floorMat.emissiveMap }, crustRise:{ value:floorMat.normalMap },
+    },sh=>{
+      sh.vertexShader='varying vec3 vCrust; varying vec3 vCrustN; varying vec2 vHang;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        vec4 crustAt=vec4(position,1.); vec3 crustN=normal;
+        #ifdef USE_INSTANCING
+          crustAt=instanceMatrix*crustAt; crustN=mat3(instanceMatrix)*crustN;
+        #endif
+        vCrust=(modelMatrix*crustAt).xyz; vCrustN=mat3(modelMatrix)*crustN; vHang=uv;`);
+      sh.fragmentShader=`uniform sampler2D coastGrain; uniform sampler2D crustHeat; uniform sampler2D crustRise; uniform float coastTime;
+        varying vec3 vCrust; varying vec3 vCrustN; varying vec2 vHang;
+        `+sh.fragmentShader.replace('totalEmissiveRadiance += uGlowC * vGlow * uGlow;','').replace('#include <emissivemap_fragment>',`
+        {
+          vec3 n=normalize(vCrustN);
+          ${wall ? 'if (dot(n,cameraPosition-vCrust)<0.) n=-n;' : 'n=dot(n,cameraPosition-vCrust)<0. ? -n : n;'}
+          vec3 w=pow(abs(n),vec3(6.)); w/=w.x+w.y+w.z;
+          float hang=step(1.5,vHang.x), down=clamp(vHang.x-2.,0.,1.);
+          // the plates are drawn out along whatever hangs
+          vec3 p=vCrust*mix(vec3(${wall ? '.155' : '.07'}),vec3(.42,.13,.42),hang);
+          float heat=texture2D(crustHeat,p.zy).r*w.x+texture2D(crustHeat,p.xz+.37).r*w.y+texture2D(crustHeat,p.xy+.71).r*w.z;
+          float rise=texture2D(crustRise,p.zy).r*w.x+texture2D(crustRise,p.xz+.37).r*w.y+texture2D(crustRise,p.xy+.71).r*w.z;
+          float paper=texture2D(coastGrain,vCrust.xz*.05+vCrust.y*.031).r-.5;
+          float low=${wall ? '(1.-hang)*(1.-smoothstep(.17,.36,min(vHang.x,1.-vHang.x)))' : 'smoothstep(.35,1.,vGlow)'};
+          // light comes up off the lava, so undersides are lit and tops are not
+          float lit=.5-.5*n.y;
+          float tone=.62*lit+.55*(rise-.45)+.10*paper+.20*low;
+          vec3 c=mix(vec3(.006,.003,.020),vec3(.017,.007,.042),smoothstep(.22,.27,tone));
+          c=mix(c,vec3(.040,.011,.070),smoothstep(.44,.49,tone));
+          c=mix(c,vec3(.105,.016,.085),smoothstep(.66,.71,tone));
+          // cracks: thin and few overhead, wider and hotter down the sides
+          float q=heat*mix(.36,1.0,low)*(1.-.75*hang)*(.92+.08*sin(coastTime*.9+vCrust.x*.2+vCrust.z*.17));
+          // the molten end of what hangs, with lava running down to it in threads
+          float run=texture2D(coastGrain,vec2(atan(n.z,n.x)*.16+floor(vCrust.x*.5)*.13,vCrust.y*.012+coastTime*.004)).r;
+          float melt=smoothstep(.50,1.02,down+.30*(run-.5)+.10*paper);
+          q=max(q,hang*max(melt,.40*smoothstep(.70,.86,run)*smoothstep(.12,.45,down)));
+          c=mix(c,vec3(.50,.018,.17),smoothstep(.20,.26,q));
+          c=mix(c,vec3(1.,.155,.045),smoothstep(.36,.42,q));
+          c=mix(c,vec3(1.,.52,.075),smoothstep(.56,.62,q));
+          c=mix(c,vec3(1.,.87,.47),smoothstep(.80,.87,q));
+          diffuseColor.rgb=c*.35;
+          totalEmissiveRadiance+=c*(.86+.14*uGlow)*(1.+.7*q*q);
+        }`);
+    });
+  }
+}
+
 // A flat, layered flame for the small sprites on torches.
 function torch(T,colors) {
   const cv=document.createElement('canvas');
@@ -364,6 +448,7 @@ export function paintFire(game,{ SimpleShade, HighSky },light,warm) {
   trails(FireTrail,light);
   reentry(HighSky?.reMesh,light);
   lava(game.scene,SimpleShade,light);
+  if (window.LavaTube?.ready) crust(window.LavaTube,light,time);
   glows(game.scene,light);
   // Another car brings wheels and exhausts of its own.
   const dressed=new WeakSet([game.player.mesh]);

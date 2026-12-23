@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=11';
+import { brush, lightGLSL } from './brush.js?v=12';
 
 // Boulders with chiselled faces and worn edges in place of the twelve- and
 // twenty-sided stones, and posts for the signs that hung in the air.
@@ -109,7 +109,7 @@ export function paintRocks(game,{ SimpleShade },light,warm) {
   // the tunnel mouths.
   game.scene.traverse(o=>{
     const g=o.geometry;
-    if (!o.isInstancedMesh || g.type!=='DodecahedronGeometry' || !(o.material.isMeshLambertMaterial || o.material.isMeshStandardMaterial || o.material.isMeshPhongMaterial)) return;
+    if (!o.isInstancedMesh || g.type!=='DodecahedronGeometry' || o.material.userData.uGlow || !(o.material.isMeshLambertMaterial || o.material.isMeshStandardMaterial || o.material.isMeshPhongMaterial)) return;
     if (o.instanceMatrix.usage===T.DynamicDrawUsage) return;
     reshape(o,mid[i++%3]);
     skin(o.material);
@@ -121,7 +121,7 @@ export function paintRocks(game,{ SimpleShade },light,warm) {
 // The race boards bobbed eight metres up with nothing under them. Stand
 // each one on a post. The board turns on it to face whoever drives up.
 export function standSigns(game,race,light) {
-  const T=window.THREE, { groundHeight }=window.__moon;
+  const T=window.THREE, { groundHeight,deckAt }=window.__moon;
   const pole=new T.CylinderGeometry(.15,.19,1,10).translate(0,.5,0);
   const foot=new T.CylinderGeometry(.62,.80,.55,8).translate(0,.2,0);
   const cap=new T.SphereGeometry(.30,12,8);
@@ -149,8 +149,11 @@ export function standSigns(game,race,light) {
     group.userData.dynamic=true;
     const { x,z }=marker.position;
     let spot=null;
-    for (let k=0;k<16 && !spot;k++) for (const r of [7.4,9.4,11.5]) {
+    for (const r of [7.4,9.4,11.5,14,17,21]) for (let k=0;k<16 && !spot;k++) {
       const a=k*Math.PI/8, px=x+r*Math.cos(a), pz=z+r*Math.sin(a), y=groundHeight(px,pz);
+      // The circuit and the rallycross are decks, which the list of roads
+      // leaves out.
+      if ([[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]].some(([i,j])=>deckAt(px+i,pz+j,y+3,3))) continue;
       if (Math.abs(y-marker.position.y)<1.6 && !onRoad(px,pz)) { spot=[px,y,pz]; break; }
     }
     // Over water, on decks and up in the sky there is nowhere to dig a hole.
@@ -183,4 +186,29 @@ function onRoad(x,z) {
     }
   }
   return false;
+}
+
+// Muddy water in the rallycross dip: brown where it is deep, a broken strip
+// of sky across it, and a dark wet line round the edge.
+export function paintPuddle(game,{ SimpleShade },light) {
+  const w=game.scene.getObjectByName('splashPuddle');
+  if (!w) return;
+  const full=SimpleShade.full(w.material);
+  for (const m of new Set([full,w.material,SimpleShade.simOf.get(full)])) if (m) brush(m,'puddle',light,sh=>{
+    sh.fragmentShader=lightGLSL+sh.fragmentShader.replace('#include <opaque_fragment>',`{
+      vec3 at=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+      float a=texture2D(coastGrain,at.xz*vec2(.0061,.0017)).r, b=texture2D(coastGrain,at.zx*.0113+.4).r;
+      float deep=diffuseColor.a/max(opacity,.01), day=printLight.x, night=printLight.y;
+      float edge=deep+.55*(b-.5);
+      vec3 mud=mix(vec3(.25,.125,.055),vec3(.115,.062,.040),smoothstep(.25,.9,edge));
+      float facing=abs(normalize(at-cameraPosition).y);
+      vec3 sky=mix(vec3(.80,.42,.48),vec3(.38,.60,.78),day);
+      float sheen=smoothstep(.50,.62,a+.16*(b-.5))*(1.-smoothstep(.10,.70,facing));
+      mud=mix(mud,sky,(.035+.40*sheen)*smoothstep(.3,.7,edge));
+      mud+=vec3(.5,.46,.38)*smoothstep(.635,.66,a)*smoothstep(.5,.8,edge)*.16*day;
+      outgoingLight=mud*(.18+.82*coastLight)*mix(1.,.45,night)+outgoingLight*.35*night;
+      diffuseColor.a=smoothstep(.10,.26,edge)*.93;
+    }
+    #include <opaque_fragment>`);
+  });
 }

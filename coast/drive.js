@@ -1,25 +1,26 @@
-import { plantPalms } from './palms.js?v=11';
-import { paintWorld, paintSky } from './paint.js?v=11';
-import { brushTexture } from './brush.js?v=11';
-import { paintHorizon } from './horizon.js?v=11';
-import { paintBayview } from './bayview.js?v=11';
-import { paintSea } from './sea.js?v=11';
-import { styleMap } from './map.js?v=11';
-import { paintLand } from './land.js?v=11';
-import { tuneReflections, warmEffects } from './render.js?v=11';
-import { trafficDetail } from './traffic.js?v=11';
-import { installInk } from './ink.js?v=11';
-import { paintWildlife } from './wildlife.js?v=11';
-import { fitPhone } from './mobile.js?v=11';
-import { paintSpray } from './night.js?v=11';
-import { sunshine } from './sun.js?v=11';
-import { orbitalStars } from './stars.js?v=11';
-import { paintDeep } from './deep.js?v=11';
-import { paintFire } from './fire.js?v=11';
-import { paintCabin } from './cabin.js?v=11';
-import { paintVerges, roadCover } from './verge.js?v=11';
-import { paintRocks, standSigns } from './props.js?v=11';
-import { scopeView } from './scope.js?v=11';
+import { plantPalms } from './palms.js?v=12';
+import { paintWorld, paintSky } from './paint.js?v=12';
+import { brushTexture } from './brush.js?v=12';
+import { paintHorizon } from './horizon.js?v=12';
+import { paintBayview } from './bayview.js?v=12';
+import { paintSea } from './sea.js?v=12';
+import { styleMap } from './map.js?v=12';
+import { paintLand } from './land.js?v=12';
+import { tuneReflections, warmEffects } from './render.js?v=12';
+import { trafficDetail } from './traffic.js?v=12';
+import { installInk } from './ink.js?v=12';
+import { paintWildlife } from './wildlife.js?v=12';
+import { fitPhone } from './mobile.js?v=12';
+import { paintSpray } from './night.js?v=12';
+import { sunshine } from './sun.js?v=12';
+import { orbitalStars } from './stars.js?v=12';
+import { paintDeep } from './deep.js?v=12';
+import { paintFire } from './fire.js?v=12';
+import { paintCabin } from './cabin.js?v=12';
+import { paintVerges, roadCover } from './verge.js?v=12';
+import { paintRocks, standSigns, paintPuddle } from './props.js?v=12';
+import { buildTown } from './town.js?v=12';
+import { scopeView } from './scope.js?v=12';
 
 // A separate palette for the existing day cycle. The weather, fog distances,
 // sun movement, and transitions are still handled by the game's sky clock.
@@ -60,14 +61,14 @@ export function styleDrive(game, debug) {
   paintSky(sky,light);
   const stars = orbitalStars(game.env.sky);
   paintHorizon(window.World,light);
-  paintBayview(game.scene,window.BLD_HQ,debug.SimpleShade,light);
+  paintBayview(game.scene);
   const updateSea = paintSea(window.World,window.Waves,debug.SimpleShade,light);
   // Car and streetlight positions, shared by the road and the verges.
   const shared = {};
   const cover = roadCover(game,window.World);
   Object.assign(shared,cover);
   const updateCar = paintWorld(game, light, shared);
-  paintVerges(game,window.World,{ ...light, ...cover });
+  const nearVerges = paintVerges(game,window.World,{ ...light, ...cover });
   plantPalms(window.World, window.InstLod, window.Lod, light);
   const wildlife = paintWildlife(game,debug,light);
   const deep = paintDeep(game,debug,light,wildlife.warm);
@@ -75,6 +76,8 @@ export function styleDrive(game, debug) {
   paintSpray(game,light);
   paintCabin(game,debug,light,wildlife.warm);
   paintRocks(game,debug,light,wildlife.warm);
+  paintPuddle(game,debug,light);
+  window.__town = buildTown(game,debug,light,wildlife.warm);
   const turnSigns = standSigns(game,window.__race.Race,light);
   const fire = paintFire(game,debug,light,wildlife.warm);
   const sun = sunshine(game,debug);
@@ -86,12 +89,15 @@ export function styleDrive(game, debug) {
   updateCar(game.player);
   fitPhone(game);
   warmEffects(game,debug,direct,wildlife,stars.points);
+  const hideReef = farReef(game);
   const render = game.renderParts;
   game.renderParts = function (player) {
     light.printLight.value.set(THREE.MathUtils.smoothstep(game.env.sunDir.y,.28,.79) * (1-Atmos.night), Atmos.night, Atmos.wet);
     light.coastLight.value = Math.min(1,game.env.sun.intensity / 2) * (1 - .75 * Atmos.night);
     updateCar(player);
     updateSea();
+    hideReef();
+    nearVerges(game.camera);
     sun.update(light);
     stars.update(debug.HighSky.spaceK(game.camera.position.y));
     wildlife.update(game.camera);
@@ -160,4 +166,18 @@ function drawCluster() {
   c.font = '900 40px Archivo, sans-serif';
   c.fillText('MPH', 554, 260);
   c.restore();
+}
+
+// The whale's skeleton has a third of a million triangles. From the far side
+// of the island, down among the hills, it is a speck at most.
+function farReef(game) {
+  const parts = ['leviathan','reefBones'].map(n => game.scene.getObjectByName(n)).filter(Boolean);
+  let hidden = false;
+  return () => {
+    const { x,y,z } = game.camera.position;
+    const d = Math.hypot(x+800,z-880), away = y < 130 && d > (hidden ? 1380 : 1450);
+    // The game puts them back on every frame.
+    if (away || hidden) for (const o of parts) o.visible = !away;
+    hidden = away;
+  };
 }

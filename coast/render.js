@@ -189,17 +189,12 @@ export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direc
     // Dust, spray, sparks and flames stay hidden until the car moves off.
     // Those Coast repaints lose the build the engine made for them.
     else if (mat.isShaderMaterial && (o.isPoints || o.isMesh)) stage(o);
-    else if (o.isMesh && /\|coast-(meadow|leaves|palm|sea|wildlife|headlands|body|lava|verge|rock|deep-[a-z]+)$/.test(mat.customProgramCacheKey?.())) stage(o);
+    else if (o.isMesh && /\|coast-(meadow|leaves|palm|sea|wildlife|headlands|body|lava|crust|crust-hall|verge|rock|town|puddle|deep-[a-z]+)$/.test(mat.customProgramCacheKey?.())) stage(o);
   });
   for (const transparent of [false,true]) {
     group.add(new T.Mesh(geometry,new T.MeshLambertMaterial({ vertexColors:true,transparent })));
   }
   const { World } = window;
-  const cinema = window.BLD_HQ.cinema?.mat;
-  if (cinema) {
-    const mat = SimpleShade.on ? SimpleShade.simOf.get(cinema) || cinema : cinema;
-    group.add(new T.Mesh(geometry,mat));
-  }
   const banks = new T.InstancedMesh(geometry,World.cloudMat,1);
   group.add(banks,new T.Mesh(geometry,World.cloudMat));
   group.add(new T.Points(geometry,window.CarGlints.mat));
@@ -221,6 +216,11 @@ export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direc
   const screen = new T.Scene();
   const quad = new T.Mesh(Post.quad.geometry,Post.mat);
   screen.add(quad);
+  // Going into the Inner Moon wraps the scene in a cube of stars. The engine
+  // builds that shader only on the first such frame, a full second's stop in
+  // the middle of a race, so draw one here on a stand-in.
+  const inside=new T.Scene(), stars6=new T.WebGLCubeRenderTarget(4);
+  inside.background=stars6.texture;
   try {
     for (const output of [target,null]) {
       renderer.setRenderTarget(output);
@@ -235,7 +235,10 @@ export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direc
         prepare(screen,Post.qCam,screen);
       }
     }
+    renderer.setRenderTarget(target);
+    renderer.render(inside,camera);
   } finally {
+    stars6.dispose();
     renderer.setRenderTarget(previous);
     target.dispose();
     for (const batch of batches) batch.dispose();
