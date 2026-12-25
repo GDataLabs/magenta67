@@ -5,6 +5,8 @@
 //
 // A set is repacked when the view turns or moves past the padding, before
 // the frame is drawn, so nothing appears late at the edge of the screen.
+import { ridgeLine } from './ridge.js?v=17';
+
 const NEAR = 172;            // The mirror sees 155 m from just behind the car.
 const TURN = Math.cos(.075); // Repack after turning 4.3 degrees...
 const MOVE = 5;              // ...or five metres.
@@ -283,7 +285,8 @@ export function scopeView(game) {
         sphere.radius=3.2;
         // In the mirror an animal at 90 m is a couple of pixels tall.
         seen=frustum.intersectsSphere(sphere) &&
-          (!mirror || sphere.center.distanceToSquared(camera.position)<90*90);
+          (!mirror || sphere.center.distanceToSquared(camera.position)<90*90) &&
+          (mirror || !ridge.hides(sphere.center.x,sphere.center.y,sphere.center.z,3.2));
       }
       if (seen) continue;
       // A body outside the view can still cast its shadow into it.
@@ -330,8 +333,25 @@ export function scopeView(game) {
     if (size<1.6) for (const o of details) hide(o);
   }
 
+  // Rain, spray, embers and the like keep their buffers ready. One with
+  // nothing in it still costs a change of shader, so leave it out.
+  let idle=[], recount=0;
+  function skipEmpty() {
+    if ((recount-=1)<0) {
+      recount=240; idle=[];
+      scene.traverse(o => {
+        if (o.isInstancedMesh ? o.instanceMatrix.usage!==T.StaticDrawUsage || o.count===0 : (o.isPoints || o.isLineSegments || o.material?.isShaderMaterial) && o.geometry) idle.push(o);
+      });
+    }
+    for (const o of idle) {
+      if (!o.visible || !o.geometry || o.children.length) continue;
+      if (o.isInstancedMesh ? o.count===0 : o.geometry.drawRange.count===0 || o.geometry.instanceCount===0) hide(o);
+    }
+  }
+
   const { Crows } = window;
-  const report = { get sets() { return sets.size; } };
+  const ridge = ridgeLine(game,{ sets });
+  const report = { get sets() { return sets.size; }, ridge:ridge.report };
   return {
     report,
     before() {
@@ -339,8 +359,10 @@ export function scopeView(game) {
       if (Split.on || VR.on) return;
       const { camera } = game;
       camera.updateMatrixWorld();
+      ridge.before(camera,hide);
       skipHerds(camera,false);
       skipDetails(camera);
+      skipEmpty();
       if (Crows?.ready && !Crows.flocks.some(f => f.on)) { hide(Crows.body); hide(Crows.wing); }
       const p=camera.position;
       if (p.y>.5) for (const [o,s] of sunken) {

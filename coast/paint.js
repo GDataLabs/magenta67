@@ -1,6 +1,6 @@
-import { brush, lightGLSL } from './brush.js?v=16';
-import { beamGLSL } from './night.js?v=16';
-import { spillGLSL, cinderGLSL } from './verge.js?v=16';
+import { brush, lightGLSL } from './brush.js?v=17';
+import { beamGLSL } from './night.js?v=17';
+import { spillGLSL, cinderGLSL } from './verge.js?v=17';
 
 // The game picks points on chrome that reflect the sun into the lens.
 // Keep that timing, occlusion and the glare toggle. Give each highlight
@@ -277,7 +277,8 @@ export function paintSky(sky, light) {
   texture.wrapS = T.MirroredRepeatWrapping;
   sky.uniforms.cirrus = { value: texture };
   sky.uniforms.printLight = light.printLight;
-  sky.fragmentShader = 'uniform sampler2D cirrus; uniform vec3 printLight;\n' + sky.fragmentShader.replace('gl_FragColor = vec4(c, 1.0);', `
+  sky.uniforms.coastGrain = light.coastGrain;
+  sky.fragmentShader = 'uniform sampler2D cirrus; uniform sampler2D coastGrain; uniform vec3 printLight; uniform vec3 meteorA; uniform vec3 meteorB; uniform float meteorK;\n' + sky.fragmentShader.replace('gl_FragColor = vec4(c, 1.0);', `
     float sunset = 1. - smoothstep(.3,.55,sunDir.y);
     float clearSky = (1.-moon)*(1.-limb)*min(disc*2.5,1.);
     float az = atan(d.z,d.x) * .63661977;
@@ -293,16 +294,41 @@ export function paintSky(sky, light) {
       vec3 turn = textureGrad(cirrus,coord+vec2(.37,-.015),gx,gy).rgb;
       clouds = mix(clouds,turn,seam);
     }
+    // Overhead the strip gives way to the same painting laid flat, so the
+    // strokes carry on across the top of the sky instead of stopping at a ring.
+    float over = smoothstep(.40,.70,h);
+    if (over > .0) {
+      vec2 lid = d.xz/(1.+h), px = dFdx(lid), py = dFdy(lid);
+      vec3 high = textureGrad(cirrus,vec2(lid.x*.92+.31,.60+lid.y*.34),px*vec2(.92,.34),py*vec2(.92,.34)).rgb;
+      clouds = mix(clouds,high*.86,over);
+    }
     float brush = smoothstep(.035,.41,clouds.g);
     vec3 daytime = c + vec3(.63,.41,.32)*brush;
     vec3 evening = clouds * vec3(.92,1.16,1.31) + vec3(.25,.092,.021)*pow(s,14.);
-    float skyFade = smoothstep(-.02,.055,h)*(1.-smoothstep(.45,.68,h));
+    float skyFade = smoothstep(-.02,.055,h)*(1.-.45*smoothstep(.72,1.,h));
     c = mix(c,mix(daytime,evening,sunset),clearSky*skyFade);
     // Echo the same strokes at night and through overcast weather.
     // Keep the horizon, moon, stars and the upper atmosphere visible.
     float cloudCover = max(printLight.z,moon*.52)*(1.-limb)*skyFade;
     vec3 storm = mix(vec3(.32,.335,.59),vec3(.105,.125,.44),moon);
     c = c*(1.-cloudCover*(.23-.18*brush))+storm*cloudCover*brush*.36;
+    // The Milky Way over the island on a clear night, in the same dry brush:
+    // a pale band, rosy at its heart, with dark lanes torn through it.
+    float dark = min(stars,1.)*(1.-printLight.z)*(1.-.5*limb);
+    if (dark > .01) {
+      vec3 pole = normalize(vec3(.62,.38,-.69));
+      float across = dot(d,pole), run = atan(dot(d,vec3(.744,0.,.668)),dot(d,cross(pole,vec3(.744,0.,.668))));
+      float torn = texture2D(coastGrain,vec2(run*.021,across*.055)).r*.6+texture2D(coastGrain,vec2(run*.052+.3,across*.11)).r*.4;
+      float band = exp(-pow(across/(.17+.16*(torn-.5)),2.)), core = exp(-pow(across/.075,2.))*(.5+.5*cos(run-.7));
+      float lane = smoothstep(.40,.56,torn)*exp(-pow((across+.02)/.05,2.));
+      float milk = band*(.35+1.1*smoothstep(.38,.66,torn))*(1.-.75*lane)*smoothstep(.02,.32,h);
+      c += dark*milk*(vec3(.050,.066,.135)+core*vec3(.150,.062,.090));
+      if (meteorK >= 0.) {
+        vec3 ab = meteorB-meteorA; float q = dot(d-meteorA,ab)/dot(ab,ab);
+        float off = length(d-meteorA-ab*q), tail = smoothstep(meteorK-.42,meteorK,q)*step(q,meteorK);
+        c += dark*vec3(.95,1.,1.15)*tail*tail*smoothstep(.0008+.0022*tail,.0,off)*(1.-smoothstep(1.,1.5,meteorK));
+      }
+    }
     vec3 gold = mix(vec3(1.25,.48,.13),vec3(1.8,1.52,.69),smoothstep(-.10,.09,h-sunDir.y));
     float discSize = mix(.9994,.9941,sunset);
     float halo = smoothstep(discSize-.021,discSize,s);

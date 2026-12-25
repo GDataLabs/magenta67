@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=16';
+import { brush, lightGLSL } from './brush.js?v=17';
 
 // Height of the distant coastline at 15° intervals, starting due east.
 // Leave room under both the golden-hour sun and the later sunset.

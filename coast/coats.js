@@ -1,4 +1,4 @@
-import { appleMobile } from './mobile.js?v=16';
+import { appleMobile } from './mobile.js?v=17';
 
 // One page of illustrations for the whole island. Paint the marks once in
 // each animal's side view. Both detail levels use the same coordinates, so

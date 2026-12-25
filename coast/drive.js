@@ -1,27 +1,28 @@
-import { plantPalms } from './palms.js?v=16';
-import { paintWorld, paintSky } from './paint.js?v=16';
-import { brushTexture } from './brush.js?v=16';
-import { paintHorizon } from './horizon.js?v=16';
-import { paintBayview } from './bayview.js?v=16';
-import { paintSea } from './sea.js?v=16';
-import { styleMap } from './map.js?v=16';
-import { paintLand } from './land.js?v=16';
-import { tuneReflections, warmEffects } from './render.js?v=16';
-import { trafficDetail } from './traffic.js?v=16';
-import { installInk } from './ink.js?v=16';
-import { paintWildlife } from './wildlife.js?v=16';
-import { fitPhone } from './mobile.js?v=16';
-import { paintSpray } from './night.js?v=16';
-import { sunshine } from './sun.js?v=16';
-import { orbitalStars } from './stars.js?v=16';
-import { paintDeep } from './deep.js?v=16';
-import { paintFire } from './fire.js?v=16';
-import { paintCabin } from './cabin.js?v=16';
-import { paintVerges, roadCover } from './verge.js?v=16';
-import { paintRocks, standSigns, paintPuddle } from './props.js?v=16';
-import { buildTown } from './town.js?v=16';
-import { buildOldTown } from './oldtown.js?v=16';
-import { scopeView } from './scope.js?v=16';
+import { plantPalms } from './palms.js?v=17';
+import { paintWorld, paintSky } from './paint.js?v=17';
+import { brushTexture } from './brush.js?v=17';
+import { paintHorizon } from './horizon.js?v=17';
+import { paintBayview } from './bayview.js?v=17';
+import { paintSea } from './sea.js?v=17';
+import { styleMap } from './map.js?v=17';
+import { paintLand } from './land.js?v=17';
+import { tuneReflections, warmEffects } from './render.js?v=17';
+import { trafficDetail } from './traffic.js?v=17';
+import { installInk } from './ink.js?v=17';
+import { paintWildlife } from './wildlife.js?v=17';
+import { fitPhone } from './mobile.js?v=17';
+import { paintSpray } from './night.js?v=17';
+import { sunshine } from './sun.js?v=17';
+import { orbitalStars } from './stars.js?v=17';
+import { paintDeep } from './deep.js?v=17';
+import { paintFire } from './fire.js?v=17';
+import { paintCabin } from './cabin.js?v=17';
+import { paintVerges, roadCover } from './verge.js?v=17';
+import { paintRocks, standSigns, paintPuddle } from './props.js?v=17';
+import { buildTown } from './town.js?v=17';
+import { buildOldTown } from './oldtown.js?v=17';
+import { scopeView } from './scope.js?v=17';
+import { plantGrass } from './grass.js?v=17';
 
 // A separate palette for the existing day cycle. The weather, fog distances,
 // sun movement, and transitions are still handled by the game's sky clock.
@@ -37,7 +38,7 @@ const palette = {
     sunColor: 0xff985c, hemiSky: 0xbca0ff, hemiGround: 0xef607b, water: 0x544499,
     biome: { m: 0xc37294, d: 0xf1866c, a: 0x966aaa }
   },
-  day: { top: 0x414ac4, mid: 0x81c5fa, farHor: 0xffd7cd, water: 0x16b3c8, hemiSky: 0xcacaff },
+  day: { top: 0x5279de, mid: 0x81c5fa, farHor: 0xffd7cd, water: 0x16b3c8, hemiSky: 0xcacaff },
   night: { top: 0x120d34, mid: 0x33276a, farHor: 0x4c2c63, hemiSky: 0x7163bd, water: 0x262063 },
   dawn: { top: 0x504bb8, mid: 0xdf91dc, sunHor: 0xffbf77, farHor: 0xff9eb9, water: 0x7757cf }
 };
@@ -74,6 +75,7 @@ export function styleDrive(game, debug) {
   const wildlife = paintWildlife(game,debug,light);
   const deep = paintDeep(game,debug,light,wildlife.warm);
   paintLand(game.scene,window.World.props,light,Object.assign(shared,deep.uniforms));
+  const growGrass = plantGrass(game,shared,wildlife.warm);
   paintSpray(game,light);
   paintCabin(game,debug,light,wildlife.warm);
   paintRocks(game,debug,light,wildlife.warm);
@@ -101,12 +103,13 @@ export function styleDrive(game, debug) {
     hideReef();
     nearVerges(game.camera);
     sun.update(light);
-    stars.update(debug.HighSky.spaceK(game.camera.position.y));
+    stars.update(debug.HighSky.spaceK(game.camera.position.y),Atmos.night,Atmos.wet);
     wildlife.update(game.camera);
     updateVisibility();
     deep.update(game.camera);
     fire.update();
     turnSigns();
+    growGrass();
     try {
       traffic.prepare();
       scope.before();

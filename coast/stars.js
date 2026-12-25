@@ -17,7 +17,7 @@ export function orbitalStars(dome) {
     seed = (Math.imul(1664525,seed) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const count = 3650;
+  const count = 5200;
   const directions = new Float32Array(count*3);
   const traits = new Float32Array(count*2);
   for (let i=0; i<count; i++) {
@@ -33,14 +33,18 @@ export function orbitalStars(dome) {
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position',new T.BufferAttribute(directions,3));
   geometry.setAttribute('traits',new T.BufferAttribute(traits,2));
-  const height = { value:1 };
+  const height = { value:1 }, time = { value:0 };
+  // A meteor now and then: where it starts and ends, and how far along it is.
+  const from = { value:new T.Vector3(0,1,0) }, to = { value:new T.Vector3(0,1,.1) }, along = { value:-1 };
+  sky.uniforms.meteorA = from; sky.uniforms.meteorB = to; sky.uniforms.meteorK = along;
+  let next = 6, last = 0;
   const material = new T.ShaderMaterial({
     name:'Coast orbital stars',
-    uniforms:{ orbitFade:fade, pixelHeight:height, sunDir:sky.uniforms.sunDir },
+    uniforms:{ orbitFade:fade, pixelHeight:height, time, sunDir:sky.uniforms.sunDir },
     depthWrite:false, depthTest:false, blending:T.AdditiveBlending,
     vertexShader:`
       attribute vec2 traits;
-      uniform float pixelHeight, orbitFade;
+      uniform float pixelHeight, orbitFade, time;
       uniform vec3 sunDir;
       varying vec3 light;
       varying float span, glint;
@@ -59,7 +63,8 @@ export function orbitalStars(dome) {
         // At very low resolutions keep the brightest stars distinct.
         float detail = smoothstep(210.,480.,pixelHeight);
         float visible = mix(smoothstep(.35,.85,traits.x),1.,detail);
-        light = tint * (.29 + 2.58*power) * orbitFade * horizon * (1.-glare) * visible;
+        float twinkle = 1. + .32*glint*sin(time*(2.+3.*traits.y)+40.*traits.y);
+        light = tint * (.29 + 2.58*power) * twinkle * orbitFade * horizon * (1.-glare) * visible;
       }`,
     fragmentShader:`
       varying vec3 light;
@@ -87,9 +92,19 @@ export function orbitalStars(dome) {
   dome.add(points);
   return {
     points,
-    update(space) {
-      // Follow the same transition as the atmosphere, day and night.
-      fade.value = sky.uniforms.stars.value > 0 ? T.MathUtils.smoothstep(space,.06,.84) : 0;
+    update(space, night, wet) {
+      // Follow the same transition as the atmosphere, day and night. On a
+      // clear night they're out over the island too, not just in orbit.
+      const clear = Math.min(1,sky.uniforms.stars.value)*T.MathUtils.smoothstep(night,.45,.95)*(1-wet);
+      fade.value = sky.uniforms.stars.value > 0 ? Math.max(T.MathUtils.smoothstep(space,.06,.84),.9*clear) : 0;
+      const now = performance.now()/1000, dt = Math.min(.1,now-last);
+      last = now; time.value = now%1000;
+      if (along.value>=0) { along.value += dt/.85; if (along.value>1.5) along.value = -1; }
+      else if (fade.value>.5 && (next-=dt)<0) {
+        next = 7+Math.random()*16; along.value = 0;
+        const a = Math.random()*6.283, h = .35+.45*Math.random(), r = Math.sqrt(1-h*h), b = a+(Math.random()<.5?-1:1)*(.18+.22*Math.random()), l = h-.06-.16*Math.random(), s = Math.sqrt(1-l*l);
+        from.value.set(r*Math.cos(a),h,r*Math.sin(a)); to.value.set(s*Math.cos(b),l,s*Math.sin(b));
+      }
       points.visible = fade.value>0;
     }
   };
