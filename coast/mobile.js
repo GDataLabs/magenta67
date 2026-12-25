@@ -1,4 +1,4 @@
-import { indexScenery } from './land.js?v=18';
+import { indexScenery } from './land.js?v=19';
 
 // Match the engine's iOS test across browsers, including iPads that
 // request the desktop site.

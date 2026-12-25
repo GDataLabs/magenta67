@@ -1,9 +1,9 @@
-import { brush, lightGLSL } from './brush.js?v=18';
-import { makeCoatPrint, flanks } from './coats.js?v=18';
-import { assemble, adjustFace, details, faceSurface, flock, iguanaFoot } from './animal-models.js?v=18';
-import { contactShadows } from './tracks.js?v=18';
-import { paintBirds } from './birds.js?v=18';
-import { paintMarine } from './marine.js?v=18';
+import { brush, lightGLSL } from './brush.js?v=19';
+import { makeCoatPrint, flanks } from './coats.js?v=19';
+import { assemble, adjustFace, details, faceSurface, flock, iguanaFoot } from './animal-models.js?v=19';
+import { contactShadows } from './tracks.js?v=19';
+import { paintBirds } from './birds.js?v=19';
+import { paintMarine } from './marine.js?v=19';
 
 // A narrow ink contour, cool shadows and a second cut of sun on the
 // planes facing the sky. Keep the engine's lamps, weather and distance fog.

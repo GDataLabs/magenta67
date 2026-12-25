@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=18';
+import { brush, lightGLSL } from './brush.js?v=19';
 
 // Where the road meets the land. The engine lays one flat strip of dirt
 // under each road, cut dead straight on both sides. Lay it again as a band
@@ -158,7 +158,8 @@ export function paintVerges({ scene },World,light) {
   for (const mat of mats) {
     mat.transparent=true;
     mat.depthWrite=false;
-    brush(mat,'verge',light,sh=>{
+    const mud=mat===World.shoulderMats[1];
+    brush(mat,mud?'silt-verge':'verge',light,sh=>{
       sh.vertexShader='attribute vec2 verge; varying vec2 vVerge;\n'+
         sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vVerge=verge;');
       sh.fragmentShader='varying vec2 vVerge;\n'+lightGLSL+cinderGLSL+sh.fragmentShader
@@ -180,6 +181,14 @@ export function paintVerges({ scene },World,light) {
           outgoingLight*=mix(vec3(1.),vec3(.30,.32,.52),cinder(p));
           // Dust near the asphalt, earth where the grass takes over.
           outgoingLight*=mix(vec3(1.),vec3(.76,.80,.70),smoothstep(-.55,.10,d-reach));
+          ${mud?`
+          // Carry the wheel path's clay out onto the soft shoulder.
+          float wash=1.-smoothstep(.20,1.44,d+.9*(broad-.5)+.77*(clump-.5));
+          vec3 sunlit=min(outgoingLight/max(diffuseColor.rgb,vec3(.03)),vec3(1.4));
+          vec3 silt=mix(vec3(.138,.073,.036),vec3(.207,.114,.049),smoothstep(.3,.7,clump));
+          silt+=vec3(.12,.08,.04)*smoothstep(.68,.80,stone);
+          outgoingLight=mix(outgoingLight,silt*sunlit*(1.-.34*printLight.z),wash);
+          `:''}
         }
         #include <opaque_fragment>`);
     });

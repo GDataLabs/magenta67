@@ -5,12 +5,68 @@
 //
 // A set is repacked when the view turns or moves past the padding, before
 // the frame is drawn, so nothing appears late at the edge of the screen.
-import { ridgeLine } from './ridge.js?v=18';
+import { ridgeLine } from './ridge.js?v=19';
 
 const NEAR = 172;            // The mirror sees 155 m from just behind the car.
 const TURN = Math.cos(.075); // Repack after turning 4.3 degrees...
 const MOVE = 5;              // ...or five metres.
 const PAD = .075+.035;       // Turning allowance, plus parallax at NEAR.
+
+// All 24 gators share one rig. Culling the rig as a whole meant drawing
+// every jaw, leg and tail into both cameras and the sun's shadow map.
+// The scene hook runs after each camera is aimed, before the draw list.
+function gatorView(game) {
+  const { THREE:T, Gators, Mirror, Split, VR }=window;
+  if (!Gators?.parts) return ()=>{};
+  const { scene }=game, { body, head, jaw, legs, tail }=Gators.parts;
+  const n=body.count, order=new Uint16Array(n);
+  const parts=[body,head,jaw,legs,...tail.map(seg=>seg.im)].map(mesh=>({
+    mesh, stride:mesh===legs?4:1,
+    source:mesh.instanceMatrix.array, packed:new Float32Array(mesh.instanceMatrix.array.length)
+  }));
+  const frustum=new T.Frustum(), matrix=new T.Matrix4(), sphere=new T.Sphere();
+  let active=false;
+  function restore() {
+    if (!active) return;
+    for (const {mesh,stride,source} of parts) {
+      mesh.instanceMatrix.array=source;
+      mesh.instanceMatrix.needsUpdate=true;
+      mesh.count=n*stride;
+    }
+    active=false;
+  }
+  const before=scene.onBeforeRender, after=scene.onAfterRender;
+  scene.onBeforeRender=function(renderer,world,camera) {
+    before.apply(this,arguments);
+    if (!body.visible || !n || Split.on || VR.on || (camera!==game.camera && camera!==Mirror.cam)) return;
+    matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(matrix);
+    let count=0;
+    for (let i=0;i<n;i++) {
+      sphere.center.fromArray(parts[0].source,i*16+12);
+      // Include the tip of a swinging tail and offscreen shadow casters.
+      sphere.radius=camera===game.camera && sphere.center.distanceToSquared(camera.position)<160*160 ? 18 : 6;
+      if (frustum.intersectsSphere(sphere)) order[count++]=i;
+    }
+    if (count===n) return;
+    active=true;
+    for (const {mesh,stride,source,packed} of parts) {
+      const size=stride*16;
+      mesh.count=count*stride;
+      for (let i=0;i<count;i++) {
+        const src=order[i]*size, dest=i*size;
+        for (let j=0;j<size;j++) packed[dest+j]=source[src+j];
+      }
+      mesh.instanceMatrix.array=packed;
+      mesh.instanceMatrix.needsUpdate=true;
+    }
+  };
+  scene.onAfterRender=function() {
+    restore();
+    after.apply(this,arguments);
+  };
+  return restore;
+}
 
 function readInstances(mesh, mats, n) {
   const T = window.THREE;
@@ -266,10 +322,12 @@ export function scopeView(game) {
   });
 
   const hidden=[];
+  const restoreGators=gatorView(game);
   function hide(o) {
     if (o?.visible) { hidden.push(o); o.visible=false; }
   }
   function restore() {
+    restoreGators();
     for (const o of hidden) o.visible=true;
     hidden.length=0;
   }

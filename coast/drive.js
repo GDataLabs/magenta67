@@ -1,28 +1,29 @@
-import { plantPalms } from './palms.js?v=18';
-import { paintWorld, paintSky } from './paint.js?v=18';
-import { brushTexture } from './brush.js?v=18';
-import { paintHorizon } from './horizon.js?v=18';
-import { paintBayview } from './bayview.js?v=18';
-import { paintSea } from './sea.js?v=18';
-import { styleMap } from './map.js?v=18';
-import { paintLand } from './land.js?v=18';
-import { tuneReflections, warmEffects } from './render.js?v=18';
-import { trafficDetail } from './traffic.js?v=18';
-import { installInk } from './ink.js?v=18';
-import { paintWildlife } from './wildlife.js?v=18';
-import { fitPhone } from './mobile.js?v=18';
-import { paintSpray } from './night.js?v=18';
-import { sunshine } from './sun.js?v=18';
-import { orbitalStars } from './stars.js?v=18';
-import { paintDeep } from './deep.js?v=18';
-import { paintFire } from './fire.js?v=18';
-import { paintCabin } from './cabin.js?v=18';
-import { paintVerges, roadCover } from './verge.js?v=18';
-import { paintRocks, standSigns, paintPuddle } from './props.js?v=18';
-import { buildTown } from './town.js?v=18';
-import { buildOldTown } from './oldtown.js?v=18';
-import { scopeView } from './scope.js?v=18';
-import { plantGrass } from './grass.js?v=18';
+import { plantPalms } from './palms.js?v=19';
+import { paintWorld, paintSky } from './paint.js?v=19';
+import { brushTexture } from './brush.js?v=19';
+import { paintHorizon } from './horizon.js?v=19';
+import { paintBayview } from './bayview.js?v=19';
+import { paintSea } from './sea.js?v=19';
+import { styleMap } from './map.js?v=19';
+import { paintLand } from './land.js?v=19';
+import { tuneReflections, warmEffects } from './render.js?v=19';
+import { trafficDetail } from './traffic.js?v=19';
+import { installInk } from './ink.js?v=19';
+import { paintWildlife } from './wildlife.js?v=19';
+import { fitPhone } from './mobile.js?v=19';
+import { paintSpray } from './night.js?v=19';
+import { sunshine } from './sun.js?v=19';
+import { orbitalStars } from './stars.js?v=19';
+import { paintDeep } from './deep.js?v=19';
+import { paintFire } from './fire.js?v=19';
+import { paintCabin } from './cabin.js?v=19';
+import { paintVerges, roadCover } from './verge.js?v=19';
+import { paintRocks, standSigns } from './props.js?v=19';
+import { paintMud } from './mud.js?v=19';
+import { buildTown } from './town.js?v=19';
+import { buildOldTown } from './oldtown.js?v=19';
+import { scopeView } from './scope.js?v=19';
+import { plantGrass } from './grass.js?v=19';
 
 // A separate palette for the existing day cycle. The weather, fog distances,
 // sun movement, and transitions are still handled by the game's sky clock.
@@ -60,7 +61,7 @@ export function styleDrive(game, debug) {
     coastLight: { value: 1 },
     coastGrain: { value: brushTexture() }
   };
-  paintSky(sky,light);
+  paintSky(game.env.sky,light);
   const stars = orbitalStars(game.env.sky);
   paintHorizon(window.World,light);
   paintBayview(game.scene);
@@ -79,7 +80,7 @@ export function styleDrive(game, debug) {
   paintSpray(game,light);
   paintCabin(game,debug,light,wildlife.warm);
   paintRocks(game,debug,light,wildlife.warm);
-  paintPuddle(game,debug,light);
+  const updateMud=paintMud(game,debug,shared,wildlife.warm);
   window.__town = buildTown(game,debug,light,wildlife.warm);
   buildOldTown(game,debug,light,window.__town?.mat,wildlife.warm);
   const turnSigns = standSigns(game,window.__race.Race,light);
@@ -100,6 +101,7 @@ export function styleDrive(game, debug) {
     light.coastLight.value = Math.min(1,game.env.sun.intensity / 2) * (1 - .75 * Atmos.night);
     updateCar(player);
     updateSea();
+    updateMud(player);
     hideReef();
     nearVerges(game.camera);
     sun.update(light);

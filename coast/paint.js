@@ -1,6 +1,6 @@
-import { brush, lightGLSL } from './brush.js?v=18';
-import { beamGLSL } from './night.js?v=18';
-import { spillGLSL, cinderGLSL } from './verge.js?v=18';
+import { brush, lightGLSL } from './brush.js?v=19';
+import { beamGLSL } from './night.js?v=19';
+import { spillGLSL, cinderGLSL } from './verge.js?v=19';
 
 // The game picks points on chrome that reflect the sun into the lens.
 // Keep that timing, occlusion and the glare toggle. Give each highlight
@@ -294,8 +294,13 @@ export function paintWorld(game, light, shared) {
 
 // Mirrored azimuth gives a continuous 360 degree wrap, even though the
 // painting itself is a flat strip. Keep the game's moving sun and weather.
-export function paintSky(sky, light) {
+export function paintSky(dome, light) {
   const T = window.THREE;
+  // Let opaque land, cars and buildings fill depth first. Shade the painted
+  // sky only in the gaps, still before glass, weather and other translucency.
+  const sky=dome.material;
+  dome.renderOrder=.5;
+  sky.vertexShader=sky.vertexShader.replace('gl_Position.w * 0.99999','gl_Position.w');
   const texture = new T.TextureLoader().load('coast/cirrus.webp');
   texture.colorSpace = T.SRGBColorSpace;
   texture.wrapS = T.MirroredRepeatWrapping;

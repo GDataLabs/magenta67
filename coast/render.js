@@ -189,7 +189,7 @@ export function warmEffects(game, { Upscale, Post, SimpleShade, Cockpit }, direc
     // Dust, spray, sparks and flames stay hidden until the car moves off.
     // Those Coast repaints lose the build the engine made for them.
     else if (mat.isShaderMaterial && (o.isPoints || o.isMesh)) stage(o);
-    else if (o.isMesh && /\|coast-(meadow|leaves|palm|sea|wildlife|headlands|body|lava|crust|crust-hall|verge|rock|town|prop|liveoak|moss|puddle|deep-[a-z]+)$/.test(mat.customProgramCacheKey?.())) stage(o);
+    else if (o.isMesh && /\|coast-(meadow|leaves|palm|sea|wildlife|headlands|body|lava|crust|crust-hall|verge|silt-verge|rock|town|prop|liveoak|moss|puddle|deep-[a-z]+)$/.test(mat.customProgramCacheKey?.())) stage(o);
   });
   for (const transparent of [false,true]) {
     group.add(new T.Mesh(geometry,new T.MeshLambertMaterial({ vertexColors:true,transparent })));

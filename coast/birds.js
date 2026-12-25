@@ -1,4 +1,4 @@
-import { assemble, color, oval, lock } from './animal-models.js?v=18';
+import { assemble, color, oval, lock } from './animal-models.js?v=19';
 
 const ink=0x251936, white=0xfff5dd, gold=0xffa82e;
 

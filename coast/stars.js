@@ -41,7 +41,7 @@ export function orbitalStars(dome) {
   const material = new T.ShaderMaterial({
     name:'Coast orbital stars',
     uniforms:{ orbitFade:fade, pixelHeight:height, time, sunDir:sky.uniforms.sunDir },
-    depthWrite:false, depthTest:false, blending:T.AdditiveBlending,
+    depthWrite:false, depthTest:true, blending:T.AdditiveBlending,
     vertexShader:`
       attribute vec2 traits;
       uniform float pixelHeight, orbitFade, time;
@@ -51,7 +51,7 @@ export function orbitalStars(dome) {
       void main() {
         vec3 dir = mat3(viewMatrix) * position;
         gl_Position = projectionMatrix * vec4(dir,1.);
-        gl_Position.z = gl_Position.w * .99999;
+        gl_Position.z = gl_Position.w;
         float power = traits.x * traits.x;
         glint = smoothstep(.91,1.,traits.x);
         float halfWidth = max(.61+.25*traits.x, pixelHeight*(.0004+.00042*traits.x));
@@ -83,7 +83,7 @@ export function orbitalStars(dome) {
   });
   const points = new T.Points(geometry,material);
   points.frustumCulled = false;
-  // Draw just after the dome, before the opaque world and cloud layers.
+  // Draw on the visible sky, before the translucent cloud layers.
   points.renderOrder = dome.renderOrder+.1;
   const viewport = new T.Vector4();
   points.onBeforeRender = renderer => {

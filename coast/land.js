@@ -1,7 +1,7 @@
-import { brush, lightGLSL } from './brush.js?v=18';
-import { beamGLSL } from './night.js?v=18';
-import { deepGLSL } from './deep.js?v=18';
-import { cinderGLSL } from './verge.js?v=18';
+import { brush, lightGLSL } from './brush.js?v=19';
+import { beamGLSL } from './night.js?v=19';
+import { deepGLSL } from './deep.js?v=19';
+import { cinderGLSL } from './verge.js?v=19';
 
 // The ground has authored weights for grass, woodland, sand, rock and
 // snow. Work with those masks so the same marks follow the hillsides.
@@ -29,6 +29,23 @@ function fields(sh) {
         float sunlit = max(l*.4,coastLight);
         outgoingLight = mix(light,pasture,grass * clamp(sunlit,0.,1.));
         outgoingLight += vec3(.036,.027,.052) * vMatA.w * coastLight;
+        // Follow the terrain's mud weight down to the tidal flats. Higher
+        // banks are dry ochre, with a broken band of wet silt at the water.
+        if (vMatB.z>.48 && vGWP.y>-.6) {
+          float soil=texture2D(coastGrain,p*.00115).r;
+          float clod=texture2D(coastGrain,p*.0062).r;
+          float chip=texture2D(coastGrain,p*.023).r;
+          float soilMix=.47*soil+.37*clod+.16*chip;
+          float wet=1.-smoothstep(.21,1.28,vGWP.y+.67*(soilMix-.5)-.27*printLight.z);
+          float band=smoothstep(.34,.64,soilMix+.13*(tufts-.5));
+          vec3 clay=mix(vec3(.12,.060,.034),vec3(.257,.142,.062),band);
+          clay+=vec3(.096,.062,.029)*smoothstep(.71,.8,chip+.21*(soil-.5));
+          vec3 lit=min(light/max(diffuseColor.rgb,vec3(.028)),vec3(1.45));
+          clay*=lit*(1.-.58*wet-.14*printLight.z);
+          vec3 sky=mix(vec3(.23,.067,.12),vec3(.080,.135,.21),printLight.x);
+          clay+=sky*wet*coastLight*smoothstep(.56,.68,tufts+.26*(clod-.5));
+          outgoingLight=mix(outgoingLight,clay,.79*smoothstep(.48,.93,vMatB.z)*smoothstep(-.6,.06,vGWP.y));
+        }
         // Trodden dirt round the junctions, where the engine lays no verge.
         float beside = asphaltAt(p);
         if (beside > .02) {

@@ -1,6 +1,6 @@
-import { brush, lightGLSL } from './brush.js?v=18';
+import { brush, lightGLSL } from './brush.js?v=19';
 import { Kit, paintProp, PLAIN, SIDING, BRICK, SHINGLE, STUCCO, GLASS, SEAM, LOG, STONE, GLOW, STRIPE, SLAB, STEEL, SHOP,
-  WHITE, CREAM, TEAL, MAGENTA, INK, STONEWARE, ORANGE, NAVY, SILVER, WOOD, PINE, GOLD } from './town.js?v=18';
+  WHITE, CREAM, TEAL, MAGENTA, INK, STONEWARE, ORANGE, NAVY, SILVER, WOOD, PINE, GOLD } from './town.js?v=19';
 
 // Magnolia Bluff, Wharf Row, Mossport and the chalet by Glass Lake. The game
 // says where each building stands and how big it is (World.plots). These fill
