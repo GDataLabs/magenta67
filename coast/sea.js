@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=17';
+import { brush, lightGLSL } from './brush.js?v=18';
 
 // Both sides of the moving wave patch use the same world-space brush and
 // clock. Keep the game's displacement, foam, submerged view and reef cutouts.

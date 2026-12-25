@@ -1,6 +1,6 @@
-import { brush, lightGLSL } from './brush.js?v=17';
-import { beamGLSL } from './night.js?v=17';
-import { spillGLSL, cinderGLSL } from './verge.js?v=17';
+import { brush, lightGLSL } from './brush.js?v=18';
+import { beamGLSL } from './night.js?v=18';
+import { spillGLSL, cinderGLSL } from './verge.js?v=18';
 
 // The game picks points on chrome that reflect the sun into the lens.
 // Keep that timing, occlusion and the glare toggle. Give each highlight
@@ -64,6 +64,32 @@ const bodyPaint = `
     color += (.1*diffuseColor.rgb+vec3(.001,.004,.015))*printLight.y;
     outgoingLight = mix(outgoingLight,color,.91*pMask);
   }`;
+
+// The other cars wear the same lacquer. Their own colours are lifted by how
+// strong they are, so white stays white and orange glows like the magenta.
+// Their bumpers and trim live in the baked picture: give the metal in it the
+// bright sky, dark horizon and warm road of the Shelby's polished chrome.
+const guestPaint = `
+  float coastTop = max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));
+  float coastHue = (coastTop-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))/max(coastTop,.02);
+  // White and silver would bleach out under the same lights. Shade their
+  // sides cooler and keep silver a step below white.
+  float coastPale = smoothstep(.2,.42,coastTop);
+  vec3 coastSide = inverseTransformDirection(normalize(vNormal),viewMatrix);
+  float coastLit = smoothstep(-.25,1.05,.62*coastSide.y+.55*dot(coastSide,coastSun));
+  vec3 pale = mix(vec3(1.24),mix(.56,.86,smoothstep(.62,.84,coastTop))*mix(vec3(.72,.78,.98),vec3(1.04,1.03,1.),coastLit),coastPale);
+  ` + bodyPaint
+  .replace('float signature = 1.-smoothstep(0.,.04,distance(uPaint,uPaintRef));','float signature = 0.;')
+  .replace('mix(vec3(1.24),vec3(2.15,1.12,2.58),signature)','mix(pale,vec3(1.85),smoothstep(.25,.8,coastHue))')
+  .replace('edge*.82','edge*mix(.4,.82,smoothstep(.02,.2,coastTop))')
+  .replace('outgoingLight = mix(outgoingLight,color,.91*pMask);',`
+    float metal = (1.-pMask)*smoothstep(.45,.8,metalnessFactor)*(1.-smoothstep(.38,.62,roughnessFactor));
+    float soft = .03+min(.2,fwidth(R.y)*.6);
+    vec3 chrome = mix(vec3(.30,.20,.25),vec3(.055,.04,.10),smoothstep(-.42,-.06,R.y));
+    chrome = mix(chrome,mix(vec3(.93,.92,.96),vec3(.50,.66,.92),smoothstep(.12,.85,R.y)),smoothstep(.02-soft,.02+soft,R.y));
+    chrome *= mix(vec3(1.),gleam,.35)*(.35+.75*coastLight)*(.55+.45*smoothstep(.1,.6,coastTop));
+    outgoingLight = mix(outgoingLight,mix(outgoingLight,chrome,.72),metal);
+    outgoingLight = mix(outgoingLight,color,.91*pMask);`);
 
 const roadUniforms = beamGLSL + `
   uniform vec4 coastLamps[3];
@@ -244,16 +270,14 @@ export function paintWorld(game, light, shared) {
     samples.set(key, mat);
   }
   warmRoads(game, samples);
-  const models = new WeakSet();
+  // Every car body in the game, those already built and those to come.
+  const coats = window.CarCoats;
+  coats.paint = mat => {
+    const own = mat.customProgramCacheKey().startsWith('hqbody3');
+    paintMaterial(mat,'body',own ? bodyPaint : guestPaint,light);
+  };
+  coats.made.splice(0).forEach(coats.paint);
   function update(vehicle, body, dir, lights) {
-    if (vehicle.mesh && !models.has(vehicle.mesh)) {
-      models.add(vehicle.mesh);
-      vehicle.mesh.traverse(o => {
-        if (o.material?.isMeshPhysicalMaterial && o.material.customProgramCacheKey() === 'hqbody3') {
-          paintMaterial(o.material,'body',bodyPaint,light);
-        }
-      });
-    }
     const { pos, heading: h } = vehicle;
     body.set(pos.x,pos.y,pos.z,vehicle.form === 'orb' ? 0 : 1);
     const stop = Math.max(vehicle.brake,vehicle.handbrake);

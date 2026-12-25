@@ -7,7 +7,7 @@ import {
   WebGLRenderer as Renderer, WebGLCubeRenderTarget as CubeTarget, WebGLRenderTarget as Target,
   TextureLoader as Loader, EquirectangularReflectionMapping
 } from '../assets/three.module.min.js?v=1a86fc41';
-import { appleMobile, trackDraws } from './mobile.js?v=17';
+import { appleMobile, trackDraws } from './mobile.js?v=18';
 
 function resize(image,width,height) {
   const c = document.createElement('canvas');

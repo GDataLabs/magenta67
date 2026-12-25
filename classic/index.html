@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><base href="../"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><title>Magenta '67</title><meta name="description" content="Drive a magenta 1967 fastback round a seaside island, up the Sky Highway to the Moon, and through energy portals. Free browser racing game."><meta property="og:title" content="Magenta '67"><meta property="og:description" content="Drive a magenta 1967 fastback round a seaside island, up the Sky Highway to the Moon, and through energy portals. Free browser racing game."><meta property="og:type" content="website"><meta name="m67-build" content="03980857dd"><meta property="og:url" content="https://magenta67.g-datalabs.com/classic/"><meta property="og:image" content="https://magenta67.g-datalabs.com/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://magenta67.g-datalabs.com/preview.jpg"><link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Magenta '67"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><script type="importmap">{"imports": {"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js": "./assets/three.module.min.js?v=1a86fc41"}}</script><script>if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:' && !/(^|\.)crazygames\./i.test(location.hostname)) { addEventListener('load', () => navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {})); let m67sw = !!navigator.serviceWorker.controller, m67ask = false; if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages(); navigator.serviceWorker.addEventListener('message', (ev) => { const d = ev.data; if (!m67ask || !d || d.t !== 'm67-cache') return; m67ask = false;  const mine = (document.querySelector('meta[name="m67-build"]') || {}).content; if (d.build && mine && String(d.build).split('-')[0] !== mine && !window.__game) location.reload(); }); navigator.serviceWorker.addEventListener('controllerchange', () => { if (m67sw) { const c = navigator.serviceWorker.controller; if (c) { m67ask = true; c.postMessage('m67-cache-status'); } } m67sw = true; }); }</script></head><body>
+<html lang="en"><head><meta charset="utf-8"><base href="../"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><title>Magenta '67</title><meta name="description" content="Drive a magenta 1967 fastback round a seaside island, up the Sky Highway to the Moon, and through energy portals. Free browser racing game."><meta property="og:title" content="Magenta '67"><meta property="og:description" content="Drive a magenta 1967 fastback round a seaside island, up the Sky Highway to the Moon, and through energy portals. Free browser racing game."><meta property="og:type" content="website"><meta name="m67-build" content="7d1f142b8b"><meta property="og:url" content="https://magenta67.g-datalabs.com/classic/"><meta property="og:image" content="https://magenta67.g-datalabs.com/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://magenta67.g-datalabs.com/preview.jpg"><link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Magenta '67"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><script type="importmap">{"imports": {"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js": "./assets/three.module.min.js?v=1a86fc41"}}</script><script>if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:' && !/(^|\.)crazygames\./i.test(location.hostname)) { addEventListener('load', () => navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {})); let m67sw = !!navigator.serviceWorker.controller, m67ask = false; if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages(); navigator.serviceWorker.addEventListener('message', (ev) => { const d = ev.data; if (!m67ask || !d || d.t !== 'm67-cache') return; m67ask = false;  const mine = (document.querySelector('meta[name="m67-build"]') || {}).content; if (d.build && mine && String(d.build).split('-')[0] !== mine && !window.__game) location.reload(); }); navigator.serviceWorker.addEventListener('controllerchange', () => { if (m67sw) { const c = navigator.serviceWorker.controller; if (c) { m67ask = true; c.postMessage('m67-cache-status'); } } m67sw = true; }); }</script></head><body>
 
 <meta name="theme-color" content="#14213d">
 <style>
@@ -457,6 +457,49 @@ body.padnav button:focus, body.padnav input:focus { outline: 3px solid var(--sun
 .toggles button b { display: block; font-size: 15px; font-stretch: 108%; }
 @media (max-width: 520px) { .card h2 { font-size: 30px; } #gauges { width: 240px; height: 134px; } #minimap { width: 128px; height: 128px; } #nos { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); width: 190px; } #energy { bottom: calc(204px + env(safe-area-inset-bottom, 0px)); width: 190px; } }
 @media (prefers-reduced-motion: reduce) { #loading .bar i { transition: none; } #loading .ld-dots i { animation: none; opacity: 1; } #loading .bar i::after { display: none; } #place, #msg { transition: none; } }
+/* v25.3 (Morgan: "Can we improve the way the options show up on the menus?"): the title's options were a pile of buttons, each as wide as its
+   words. Now one column, all the same width: drive, play together, your setup (name left, choice right), help. The pit stop's follow suit */
+#title .mn { display: grid; gap: 10px; width: min(410px, 100%); }
+#title .mn-main, #title .mn-two, #title .mn-foot { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+#title .mn .btn { margin: 0; min-width: 0; }
+#title .mn .btn.ghost { background-color: rgba(20,33,61,.55); border-radius: 12px; } #title .mn .mn-set .btn { border-radius: 0; }
+#title .mn .btn:hover { transform: none; }
+#title #b-start { padding: 17px 20px; font-size: 21px; letter-spacing: .01em; }
+#title .mn-two .btn { text-align: left; padding: 11px 15px 12px; }
+#title .mn-two b { display: block; font-size: 15px; } #title .mn-two small { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; font-stretch: 100%; letter-spacing: 0; color: var(--muted); }
+#title .mn-set { display: grid; border: 1.5px solid var(--glass-line); border-radius: 12px; overflow: hidden; }
+#title .mn-set .btn { display: flex; align-items: center; gap: 11px; border: 0; border-radius: 0; padding: 12px 15px; font-size: 14px; letter-spacing: .01em; text-align: left; }
+#title .mn-set .btn + .btn { border-top: 1px solid var(--glass-line); }
+#title .mn-set span { flex: none; font-weight: 600; font-stretch: 100%; color: var(--muted); } #title .mn-set b { flex: 1; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#title .mn .go { flex: none; width: 15px; height: 13px; fill: none; stroke: var(--sun); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#title .mn-foot .btn { padding: 9px 12px; font-size: 13px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  #title .inner { max-width: none; width: 100%; box-sizing: border-box; }
+  #title .mn { width: min(700px, 100%); grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  #title .mn-main, #title .mn-two { grid-column: 1; } #title .mn-set { grid-column: 2; grid-row: 1 / span 2; } #title .mn-foot { grid-column: 1 / -1; }
+  #title #b-start { padding: 12px 16px; font-size: 18px; } #title .mn .mn-set .btn { padding: 9px 13px; font-size: 13px; }
+  #title .mn-two .btn { padding: 8px 13px; } #title .mn-two b { font-size: 14px; }
+}
+#pause .pz-head > .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+#pause .pz-head > .row .btn { padding: 12px 8px; font-size: 14px; letter-spacing: .01em; white-space: nowrap; }
+#pause .pz-head > .row .btn:hover { transform: none; }
+#pause .pz-head .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 12px 0 0; padding: 4px; border-radius: 10px; background: rgba(0,0,0,.25); }
+#pause .pz-head .tabs button { border: 0; background: transparent; padding: 8px 4px; border-radius: 7px; margin: 0; }
+#pause .pz-head .tabs button.on { background: var(--cream); color: var(--ink); }
+#pause .pz-head .tabs button:not(.on):hover { background: rgba(255,244,224,.1); }
+#pause #ps-set .toggles { grid-template-columns: 1fr 1fr; gap: 0 22px; }
+#pause #ps-set .toggles button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding: 11px 8px; border: 0; border-bottom: 1px solid var(--glass-line); border-radius: 0; background: transparent; }
+#pause #ps-set .toggles button:hover { background: rgba(255,244,224,.08); }
+#pause #ps-set .toggles button .label { flex: none; margin: 0; font-size: 14px; font-weight: 600; font-stretch: 100%; letter-spacing: 0; text-transform: none; color: var(--cream); }
+#pause #ps-set .toggles button b { min-width: 0; text-align: right; font-size: 14px; color: var(--sun); }
+#pause #ps-set .toggles button[hidden] { display: none; }
+#pause #ps-set .sl { margin: 0; padding: 9px 8px; border-radius: 0; border: 0; border-bottom: 1px solid var(--glass-line); background: transparent; font-size: 14px; }
+#pause #ps-set .sliders { gap: 0; margin-top: 0; }
+#pause #ps-set .pz-sec { margin-top: 22px; color: var(--sun); }
+@media (max-width: 560px) {
+  #pause #ps-set .toggles { grid-template-columns: 1fr; } #pause .pz-head > .row { grid-template-columns: 1fr 1fr; }
+  #pause .pz-head .tabs { margin-inline: 0; padding-inline: 4px; } #pause .pz-head .tabs button { font-size: 12.5px; letter-spacing: 0; font-stretch: 96%; }
+}
 </style>
 
 <div id="app">
@@ -523,16 +566,14 @@ body.padnav button:focus, body.padnav input:focus { outline: 3px solid var(--sun
       <div class="sub">1967 fastback · Open road</div>
       <h1>Magenta '67</h1>
       <div class="spec"><span><b>428</b> cu in V8</span><span><b>355</b> hp</span></div>
-      <div class="row">
-        <button class="btn primary" id="b-start">Start driving</button>
-        <button class="btn ghost" id="b-vr" hidden>Play in VR</button>
-        <button class="btn ghost" id="b-howto">How to drive</button>
-        <button class="btn ghost" id="b-controls">Controls</button>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button class="btn ghost small" id="b-garage">Car: <b id="b-garage-v">Magenta '67</b></button>
-        <button class="btn ghost small" id="b-music">Music: <b id="b-music-v">Magenta Skyline</b></button>
-        <button class="btn ghost small" id="b-online">Play online with friends</button>
+      <div class="mn">
+        <div class="mn-main"><button class="btn primary" id="b-start">Start driving</button><button class="btn ghost" id="b-vr" hidden>Play in VR</button></div>
+        <div class="mn-two"><button class="btn ghost" id="b-online"><b>Play online</b><small>With friends</small></button></div>
+        <div class="mn-set">
+          <button class="btn ghost" id="b-garage"><span>Car</span><b id="b-garage-v">Magenta '67</b><svg class="go" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg></button>
+          <button class="btn ghost" id="b-music"><span>Music</span><b id="b-music-v">Magenta Skyline</b><svg class="go cy" viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9a6 6 0 1 1-1.9-4.4M15.2 2v3.6h-3.6"/></svg></button>
+        </div>
+        <div class="mn-foot"><button class="btn ghost" id="b-howto">How to drive</button><button class="btn ghost" id="b-controls">Controls</button></div>
       </div>
       <button class="btn small ghost" id="b-fsios" hidden>Play full screen on iPhone</button>
       <div id="howto" class="panel" hidden>
@@ -774,5 +815,5 @@ body.padnav button:focus, body.padnav input:focus { outline: 3px solid var(--sun
   <script>{ const L = document.getElementById('loading'), go = () => L.classList.add('fr'); try { Promise.race([Promise.all([document.fonts.load("400 92px Shrikhand", "Magenta '67"), document.fonts.load("700 12px " + getComputedStyle(L.querySelector('p')).fontFamily.split(',')[0], "BUILDING")]), new Promise((r) => setTimeout(r, 1500))]).then(go, go); } catch (e) { go(); } }</script>
 </div>
 
-<script type="module" src="game.js?v=03980857dd"></script>
+<script type="module" src="game.js?v=7d1f142b8b"></script>
 </body></html>

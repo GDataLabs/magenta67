@@ -1,8 +1,8 @@
 # Sunset Coast
 
-[Play Sunset Coast](https://magenta67.g-datalabs.com/), the main game since 23 December 2026, [compare the two looks](https://magenta67.g-datalabs.com/coast/compare.html?v=17) or [play the original](https://magenta67.g-datalabs.com/classic/). Both versions use the same online rooms. Open Online, select Make a room, then Copy invite link to invite a friend to this version. Players on the original can join with the room code.
+[Play Sunset Coast](https://magenta67.g-datalabs.com/), the main game since 23 December 2026, [compare the two looks](https://magenta67.g-datalabs.com/coast/compare.html?v=18) or [play the original](https://magenta67.g-datalabs.com/classic/). Both versions use the same online rooms. Open Online, select Make a room, then Copy invite link to invite a friend to this version. Players on the original can join with the room code.
 
-From the web root, run `python3 -m http.server 6767 --bind 127.0.0.1`. Open [Sunset Coast](http://127.0.0.1:6767/), [the original game](http://127.0.0.1:6767/classic/) or [the comparison slider](http://127.0.0.1:6767/coast/compare.html?v=17). The preview needs HTTP because it fetches the shared page layout.
+From the web root, run `python3 -m http.server 6767 --bind 127.0.0.1`. Open [Sunset Coast](http://127.0.0.1:6767/), [the original game](http://127.0.0.1:6767/classic/) or [the comparison slider](http://127.0.0.1:6767/coast/compare.html?v=18). The preview needs HTTP because it fetches the shared page layout.
 
 The game's page is `index.html` in the web root, made by `build.py` from `tools/home.html`. It fetches its menus from `classic/`. `coast/index.html` only forwards old links to the root. Saves sit under the `sunset-coast:` prefix. On a first visit with no career there, `preview.js` copies the original's progress across once and leaves the original's saves alone. The root page registers the service worker, which keeps the files in this folder for playing offline, so run `build.py` after any change here.
 
@@ -25,7 +25,7 @@ The game's page is `index.html` in the web root, made by `build.py` from `tools/
 - `coast.css`, `wordmark.svg` and the instrument canvas in `drive.js` style the menus and driving displays. `map.js` tints the shared map image once while preserving terrain gradients and bright roads. The game still draws the live GPS, vehicles, pins and race route.
 - `traffic.webp` contains 14 stock minimap portraits. Custom colors and cars use the normal photo queue. To rebuild the sheet, sort `Roamers.cast(__game)` by kind then color, append player Shelbys in magenta and `Split.PAINT`, and use `CarIcons.shoot` for each cell in a four-column grid. Update the matching keys in `map.js`.
 - `original.webp` and `poster.webp` are gameplay captures for `compare.html`. Both use the Bayview spawn, golden hour, chase camera, High graphics, upscaling off and HUD off at 1366 × 768. They load only on the comparison page.
-- [Compare the wildlife](https://magenta67.g-datalabs.com/coast/compare.html?v=17#alligator) using ten pairs of in-game close-ups. The files in `wildlife/` use matching camera positions for Coast 5 and Coast 6. Only the selected pair loads.
+- [Compare the wildlife](https://magenta67.g-datalabs.com/coast/compare.html?v=18#alligator) using ten pairs of in-game close-ups. The files in `wildlife/` use matching camera positions for Coast 5 and Coast 6. Only the selected pair loads.
 
 ## Rendering and controls
 
@@ -46,7 +46,7 @@ The game's page is `index.html` in the web root, made by `build.py` from `tools/
 
 The hooks target game build `828fd23bd5`. When updating the shared game, check the shader insertion points, the first adaptive graphics step, the steering calculations in `Vehicle.drive` and the Three.js import map.
 
-Once the start button appears, run `(await import('/coast/check-handling.js?v=17')).checkHandling()` in the preview console. The 36 wet-road checks use a separate car and restore the weather. In split-screen, pass `Split.P2` to the same function to check the second driver's controls.
+Once the start button appears, run `(await import('/coast/check-handling.js?v=18')).checkHandling()` in the preview console. The 36 wet-road checks use a separate car and restore the weather. In split-screen, pass `Split.P2` to the same function to check the second driver's controls.
 
 For a repeatable local drive, start the server above and run `node coast/check-drive.mjs` with Chrome and the optional Playwright package available to Node. Use `--rain` for a wet night, `--lite` for the lightest adaptive setting or `--touch` for an emulated landscape phone. The test opens an isolated profile, checks steering, shaders and save separation, then samples 340 frames per road after 20 settling frames. It follows the same camera path on each run. Traffic still varies. These figures exclude loading and the first frames after moving between roads. A touch viewport tests layout and shader selection on the host GPU. Use a physical phone to measure mobile performance.
 

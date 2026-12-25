@@ -97,7 +97,7 @@ export function installInk(game, { Post, Upscale }, printLight) {
   Hitch.settings = function () {
     const report = settings.call(this);
     if (report) {
-      report.art = 'Sunset Coast 17';
+      report.art = 'Sunset Coast 18';
       report.artScale = Post.enabled && !Upscale.on() && !window.Split.on && !window.VR.on
         ? Math.round(100*inkScale()) : 100;
     }

@@ -301,6 +301,22 @@ body:not(.touch) #gauges { right: 18px; bottom: 5px; }
 #title .spec { margin-top: 12px; }
 #title .btn.ghost { background-color: #211234bc; }
 #title .btn.ghost:hover { background-color: var(--ink-2); }
+/* The title's column of options keeps the wordmark's slant on its one bright
+   button, and sits on ink like the instrument panel. */
+#title .mn { gap: 9px; margin-top: 4px; }
+#title #b-start {
+  transform: skewX(-9.65deg);
+  transform-origin: left bottom;
+  border-radius: 4px;
+  box-shadow: 0 4px #fc7053;
+  margin-bottom: 5px;
+}
+#title .mn-set { background: #211234d6; border-radius: 5px; }
+#title .mn .go { stroke: var(--sun); }
+#title .mn .btn.ghost { background-color: #211234bc; border-radius: 5px; }
+#title .mn .btn.ghost:hover { background-color: var(--ink-2); }
+#title .mn .mn-set .btn.ghost { background: none; border-radius: 0; }
+#title .mn .mn-set .btn.ghost:hover, #title .mn .mn-set .btn.ghost:focus-visible { background: #ffce6222; }
 #mirror {
   width: min(29vw,37vh,326px);
   border-color: var(--cream);
@@ -531,10 +547,9 @@ body.split #hud2 .tag, body.split #p1tag { border-radius: 3px; font-style: itali
   #title h1 { width: 43vh; }
   #title .sub, #title .spec { margin-block: 6px; }
   #title .row { gap: 6px; }
-  #title .btn { font-size: 13px; padding: 9px 12px; }
 }
 /* Say which release this is, so a stale copy can be told at a glance. */
-#pause .pz-head .label::after { content: ' · Sunset Coast 17'; }
+#pause .pz-head .label::after { content: ' · Sunset Coast 18'; }
 
 /* Big monitors run at 1x: the dials, map and messages keep their size against the picture. */
 @media (min-height: 1300px) and (min-width: 1900px) {
