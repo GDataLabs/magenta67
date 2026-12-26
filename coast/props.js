@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=21';
+import { brush, lightGLSL } from './brush.js?v=22';
 
 // Boulders with chiselled faces and worn edges in place of the twelve- and
 // twenty-sided stones, and posts for the signs that hung in the air.

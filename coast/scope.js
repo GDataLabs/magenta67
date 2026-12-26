@@ -5,7 +5,7 @@
 //
 // A set is repacked when the view turns or moves past the padding, before
 // the frame is drawn, so nothing appears late at the edge of the screen.
-import { ridgeLine } from './ridge.js?v=21';
+import { ridgeLine } from './ridge.js?v=22';
 
 const NEAR = 172;            // The mirror sees 155 m from just behind the car.
 const TURN = Math.cos(.075); // Repack after turning 4.3 degrees...

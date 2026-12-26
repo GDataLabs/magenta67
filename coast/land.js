@@ -1,7 +1,7 @@
-import { brush, lightGLSL } from './brush.js?v=21';
-import { beamGLSL } from './night.js?v=21';
-import { deepGLSL } from './deep.js?v=21';
-import { cinderGLSL } from './verge.js?v=21';
+import { brush, lightGLSL } from './brush.js?v=22';
+import { beamGLSL } from './night.js?v=22';
+import { deepGLSL } from './deep.js?v=22';
+import { cinderGLSL } from './verge.js?v=22';
 
 // The ground has authored weights for grass, woodland, sand, rock and
 // snow. Work with those masks so the same marks follow the hillsides.

@@ -1,6 +1,6 @@
-import { brush, lightGLSL } from './brush.js?v=21';
-import { beamGLSL } from './night.js?v=21';
-import { spillGLSL, cinderGLSL } from './verge.js?v=21';
+import { brush, lightGLSL } from './brush.js?v=22';
+import { beamGLSL } from './night.js?v=22';
+import { spillGLSL, cinderGLSL } from './verge.js?v=22';
 
 // The game picks points on chrome that reflect the sun into the lens.
 // Keep that timing, occlusion and the glare toggle. Give each highlight
@@ -278,7 +278,10 @@ export function paintWorld(game, light, shared) {
   };
   coats.made.splice(0).forEach(coats.paint);
   function update(vehicle, body, dir, lights) {
-    const { pos, heading: h } = vehicle;
+    // On the Steel Cage, the twist roads and the Moon a car's own heading is
+    // measured along the road, not on the map: the painted headlamps and the
+    // tail glow pointed off to one side of the car there.
+    const { pos } = vehicle, h = vehicle.worldHeading ? vehicle.worldHeading() : vehicle.heading;
     body.set(pos.x,pos.y,pos.z,vehicle.form === 'orb' ? 0 : 1);
     const stop = Math.max(vehicle.brake,vehicle.handbrake);
     dir.set(Math.sin(h),Math.cos(h),Atmos.tailBase*.76 + stop,Atmos.lamps);
