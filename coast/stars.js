@@ -6,9 +6,14 @@ export function orbitalStars(dome) {
   const sky = dome.material;
   const fade = { value:0 };
   sky.uniforms.orbitFade = fade;
-  sky.fragmentShader = 'uniform float orbitFade;\n' + sky.fragmentShader
+  // How much of the night sky is out: a few of the brightest from the
+  // ground, more with every climb, and all of it from low Earth orbit.
+  const reach = { value:0 }, moonlit = { value:0 };
+  sky.uniforms.starReach = reach;
+  sky.uniforms.moonStars = moonlit;
+  sky.fragmentShader = 'uniform float orbitFade; uniform float moonStars;\n' + sky.fragmentShader
     .replace('if (stars > 0.0)', 'if (stars > 0.0 && orbitFade < 1.0)')
-    .replace('st * min(stars, 1.0)', 'st * min(stars, 1.0) * (1.0 - orbitFade)');
+    .replace('st * min(stars, 1.0)', 'st * min(stars, 1.0) * (1.0 - orbitFade) * moonStars');
 
   // Uniform in height and azimuth gives equal density across the dome.
   // Use a private sequence so the sky stays put across visits and games.
@@ -40,11 +45,11 @@ export function orbitalStars(dome) {
   let next = 6, last = 0;
   const material = new T.ShaderMaterial({
     name:'Coast orbital stars',
-    uniforms:{ orbitFade:fade, pixelHeight:height, time, sunDir:sky.uniforms.sunDir },
+    uniforms:{ orbitFade:fade, starReach:reach, pixelHeight:height, time, sunDir:sky.uniforms.sunDir },
     depthWrite:false, depthTest:true, blending:T.AdditiveBlending,
     vertexShader:`
       attribute vec2 traits;
-      uniform float pixelHeight, orbitFade, time;
+      uniform float pixelHeight, orbitFade, starReach, time;
       uniform vec3 sunDir;
       varying vec3 light;
       varying float span, glint;
@@ -63,6 +68,11 @@ export function orbitalStars(dome) {
         // At very low resolutions keep the brightest stars distinct.
         float detail = smoothstep(210.,480.,pixelHeight);
         float visible = mix(smoothstep(.35,.85,traits.x),1.,detail);
+        // The brightest come out first; each one swells as it appears.
+        visible *= smoothstep(0.,.05+.10*starReach,traits.x-(1.-1.15*starReach));
+        // Low down the air dims them, and only a few carry their points.
+        visible *= mix(.62,1.,smoothstep(.05,.6,starReach));
+        glint *= mix(step(.72,traits.y),1.,smoothstep(.1,.7,starReach));
         float twinkle = 1. + .32*glint*sin(time*(2.+3.*traits.y)+40.*traits.y);
         light = tint * (.29 + 2.58*power) * twinkle * orbitFade * horizon * (1.-glare) * visible;
       }`,
@@ -92,15 +102,21 @@ export function orbitalStars(dome) {
   dome.add(points);
   return {
     points,
-    update(space, night, wet) {
+    update(space, night, wet, eye) {
+      // From the surface of the game's low-hanging moon there's no air.
+      const { MOON } = window.__moon;
+      const near = Math.hypot(eye.x-MOON.x,eye.y-MOON.y,eye.z-MOON.z);
+      moonlit.value = T.MathUtils.smoothstep(MOON.R+150-near,0,125);
+      const climb = Math.min(1,Math.max(0,eye.y)/2500);
+      reach.value = Math.max(moonlit.value,.022+.978*Math.pow(climb,1.75));
       // Follow the same transition as the atmosphere, day and night. On a
-      // clear night they're out over the island too, not just in orbit.
+      // clear night they start to show from the island, too.
       const clear = Math.min(1,sky.uniforms.stars.value)*T.MathUtils.smoothstep(night,.45,.95)*(1-wet);
       fade.value = sky.uniforms.stars.value > 0 ? Math.max(T.MathUtils.smoothstep(space,.06,.84),.9*clear) : 0;
       const now = performance.now()/1000, dt = Math.min(.1,now-last);
       last = now; time.value = now%1000;
       if (along.value>=0) { along.value += dt/.85; if (along.value>1.5) along.value = -1; }
-      else if (fade.value>.5 && (next-=dt)<0) {
+      else if (fade.value>.5 && reach.value>.2 && (next-=dt)<0) {
         next = 7+Math.random()*16; along.value = 0;
         const a = Math.random()*6.283, h = .35+.45*Math.random(), r = Math.sqrt(1-h*h), b = a+(Math.random()<.5?-1:1)*(.18+.22*Math.random()), l = h-.06-.16*Math.random(), s = Math.sqrt(1-l*l);
         from.value.set(r*Math.cos(a),h,r*Math.sin(a)); to.value.set(s*Math.cos(b),l,s*Math.sin(b));

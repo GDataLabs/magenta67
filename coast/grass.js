@@ -4,7 +4,7 @@
 // it grows from, so it follows the hour, the weather, the headlamps and the
 // brushwork without a palette of its own. The vertex shader lays a fixed
 // lattice over the land: blades stay where they are as the car goes by.
-import { brush } from './brush.js?v=19';
+import { brush } from './brush.js?v=20';
 
 const SIDE = 256, SPAN = 128;   // The map of covered ground: half a metre to a texel.
 const STEP = 12;                // Redraw it after this many metres.

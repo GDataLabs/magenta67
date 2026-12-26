@@ -1,6 +1,6 @@
-import { brush, lightGLSL } from './brush.js?v=19';
-import { beamGLSL } from './night.js?v=19';
-import { cinderGLSL } from './verge.js?v=19';
+import { brush, lightGLSL } from './brush.js?v=20';
+import { beamGLSL } from './night.js?v=20';
+import { cinderGLSL } from './verge.js?v=20';
 
 // The two trails and four race ribbons share a brush. Distance along the
 // course and distance from its centre are both in metres. Keep the clay

@@ -1,6 +1,6 @@
-import { brush, lightGLSL } from './brush.js?v=19';
-import { beamGLSL } from './night.js?v=19';
-import { spillGLSL, cinderGLSL } from './verge.js?v=19';
+import { brush, lightGLSL } from './brush.js?v=20';
+import { beamGLSL } from './night.js?v=20';
+import { spillGLSL, cinderGLSL } from './verge.js?v=20';
 
 // The game picks points on chrome that reflect the sun into the lens.
 // Keep that timing, occlusion and the glare toggle. Give each highlight
@@ -307,7 +307,7 @@ export function paintSky(dome, light) {
   sky.uniforms.cirrus = { value: texture };
   sky.uniforms.printLight = light.printLight;
   sky.uniforms.coastGrain = light.coastGrain;
-  sky.fragmentShader = 'uniform sampler2D cirrus; uniform sampler2D coastGrain; uniform vec3 printLight; uniform vec3 meteorA; uniform vec3 meteorB; uniform float meteorK;\n' + sky.fragmentShader.replace('gl_FragColor = vec4(c, 1.0);', `
+  sky.fragmentShader = 'uniform sampler2D cirrus; uniform sampler2D coastGrain; uniform vec3 printLight; uniform vec3 meteorA; uniform vec3 meteorB; uniform float meteorK; uniform float starReach;\n' + sky.fragmentShader.replace('gl_FragColor = vec4(c, 1.0);', `
     float sunset = 1. - smoothstep(.3,.55,sunDir.y);
     float clearSky = (1.-moon)*(1.-limb)*min(disc*2.5,1.);
     float az = atan(d.z,d.x) * .63661977;
@@ -343,7 +343,7 @@ export function paintSky(dome, light) {
     c = c*(1.-cloudCover*(.23-.18*brush))+storm*cloudCover*brush*.36;
     // The Milky Way over the island on a clear night, in the same dry brush:
     // a pale band, rosy at its heart, with dark lanes torn through it.
-    float dark = min(stars,1.)*(1.-printLight.z)*(1.-.5*limb);
+    float dark = min(stars,1.)*(1.-printLight.z)*(1.-.5*limb)*smoothstep(.12,.85,starReach);
     if (dark > .01) {
       vec3 pole = normalize(vec3(.62,.38,-.69));
       float across = dot(d,pole), run = atan(dot(d,vec3(.744,0.,.668)),dot(d,cross(pole,vec3(.744,0.,.668))));
