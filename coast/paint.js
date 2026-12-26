@@ -1,6 +1,6 @@
-import { brush, lightGLSL } from './brush.js?v=20';
-import { beamGLSL } from './night.js?v=20';
-import { spillGLSL, cinderGLSL } from './verge.js?v=20';
+import { brush, lightGLSL } from './brush.js?v=21';
+import { beamGLSL } from './night.js?v=21';
+import { spillGLSL, cinderGLSL } from './verge.js?v=21';
 
 // The game picks points on chrome that reflect the sun into the lens.
 // Keep that timing, occlusion and the glare toggle. Give each highlight
@@ -347,7 +347,21 @@ export function paintSky(dome, light) {
     if (dark > .01) {
       vec3 pole = normalize(vec3(.62,.38,-.69));
       float across = dot(d,pole), run = atan(dot(d,vec3(.744,0.,.668)),dot(d,cross(pole,vec3(.744,0.,.668))));
-      float torn = texture2D(coastGrain,vec2(run*.021,across*.055)).r*.6+texture2D(coastGrain,vec2(run*.052+.3,across*.11)).r*.4;
+      // It is torn along its length by the angle round the pole, which jumps from
+      // one end to the other behind the island. The two ends fade into each other
+      // there, so that no line shows, and the slopes leave the jump out.
+      vec2 slope = vec2(dFdx(run),dFdy(run)), slant = vec2(dFdx(across),dFdy(across));
+      slope -= 6.2831853*round(slope/6.2831853);
+      float join = smoothstep(1.9,3.1415927,abs(run)), other = run-sign(run)*6.2831853;
+      vec2 fine = vec2(.021,.055), broad = vec2(.052,.11);
+      vec2 dx = vec2(slope.x,slant.x), dy = vec2(slope.y,slant.y);
+      float torn = textureGrad(coastGrain,vec2(run,across)*fine,dx*fine,dy*fine).r*.6
+        +textureGrad(coastGrain,vec2(run,across)*broad+vec2(.3,0.),dx*broad,dy*broad).r*.4;
+      if (join > 0.) {
+        float ends = textureGrad(coastGrain,vec2(other,across)*fine,dx*fine,dy*fine).r*.6
+          +textureGrad(coastGrain,vec2(other,across)*broad+vec2(.3,0.),dx*broad,dy*broad).r*.4;
+        torn = mix(torn,ends,join*.5);
+      }
       float band = exp(-pow(across/(.17+.16*(torn-.5)),2.)), core = exp(-pow(across/.075,2.))*(.5+.5*cos(run-.7));
       float lane = smoothstep(.40,.56,torn)*exp(-pow((across+.02)/.05,2.));
       float milk = band*(.35+1.1*smoothstep(.38,.66,torn))*(1.-.75*lane)*smoothstep(.02,.32,h);

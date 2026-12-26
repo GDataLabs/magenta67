@@ -131,7 +131,7 @@
       const [id,title,place,before,after] = scenes[i];
       menu.selectedIndex=i;
       frame.setAttribute('aria-busy','true');
-      const pair = i ? ['5','6'].map(v=>'wildlife/'+id+'-'+v+'.webp') : ['original.webp','poster.webp?v=20'];
+      const pair = i ? ['5','6'].map(v=>'wildlife/'+id+'-'+v+'.webp') : ['original.webp','poster.webp?v=21'];
       const labels = i ? ['Coast 5','Coast 6'] : ['Original','Sunset Coast'];
       const images = pair.map((src,index) => {
         const img = new Image();

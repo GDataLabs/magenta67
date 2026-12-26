@@ -1,5 +1,5 @@
-import { assemble, color, oval } from './animal-models.js?v=20';
-import { brush, lightGLSL } from './brush.js?v=20';
+import { assemble, color, oval } from './animal-models.js?v=21';
+import { brush, lightGLSL } from './brush.js?v=21';
 
 // Atlantis, painted. The engine places every coral, crystal and ribbon of
 // kelp, moves the water and keeps the collisions. This file replaces the
@@ -427,7 +427,7 @@ export function paintDeep(game,{ SimpleShade },light,warm) {
     fragmentShader:lightGLSL+hazeGLSL+`varying vec3 vW;
       void main(){
         vec3 d=normalize(vW-cameraPosition);
-        vec2 q=vec2(atan(d.z,d.x)*.159,d.y);
+        vec2 q=vec2((d.x+.6*d.z)*.32,d.y);
         float wash=texture2D(coastGrain,q*vec2(.031,.047)).r-.5;
         gl_FragColor=vec4(haze(normalize(d+vec3(0.,.16*wash,0.)))*(1.+.22*wash),1.);
       }` }));
