@@ -5,7 +5,7 @@
 //
 // A set is repacked when the view turns or moves past the padding, before
 // the frame is drawn, so nothing appears late at the edge of the screen.
-import { ridgeLine } from './ridge.js?v=22';
+import { ridgeLine } from './ridge.js?v=23';
 
 const NEAR = 172;            // The mirror sees 155 m from just behind the car.
 const TURN = Math.cos(.075); // Repack after turning 4.3 degrees...
@@ -182,6 +182,38 @@ export function scopeView(game) {
     set.version=hi.instanceMatrix.version;
   }
 
+  // In a headset each eye sees further to its own side. The game's camera
+  // stands at the head, so give it a view wide enough for both eyes, and
+  // for how far a head can turn before the next frame.
+  const head = new T.PerspectiveCamera(), HEAD = .14;
+  let eyeKey = '';
+  function headset() {
+    const { camera } = game;
+    let x=1.5, y=1.4;
+    const eyes = game.renderer.xr.getCamera().cameras;
+    if (eyes.length && eyes[0].projectionMatrix.elements[0]!==1) {
+      x=y=0;
+      for (const { projectionMatrix:{ elements:e } } of eyes) {
+        x=Math.max(x,(1+Math.abs(e[8]))/e[0]);
+        y=Math.max(y,(1+Math.abs(e[9]))/e[5]);
+      }
+    }
+    x=Math.tan(Math.min(1.45,Math.atan(x)+HEAD));
+    y=Math.tan(Math.min(1.45,Math.atan(y)+HEAD));
+    const key=x.toFixed(3)+y.toFixed(3)+camera.far;
+    if (key!==eyeKey) {
+      eyeKey=key;
+      head.fov=Math.atan(y)*360/Math.PI;
+      head.aspect=x/y;
+      head.near=camera.near; head.far=camera.far;
+      head.updateProjectionMatrix();
+    }
+    head.position.copy(camera.position);
+    head.quaternion.copy(camera.quaternion);
+    head.updateMatrixWorld(true);
+    return head;
+  }
+
   function look(i,camera,aspect,flip) {
     const v=views[i], p=camera.position;
     camera.getWorldDirection(dir);
@@ -209,10 +241,9 @@ export function scopeView(game) {
       dirty=true;
     }
     for (const S of this.sets) if (!sets.has(S.hi)) adopt(S.hi,S.lo,S.mats,S.cols,S.n,S.d2);
-    const everything = VR.on;
     let count = 1;
-    const { camera } = game;
-    camera.updateMatrixWorld();
+    game.camera.updateMatrixWorld();
+    const camera = VR.on ? headset() : game.camera;
     look(0,camera,camera.aspect);
     if (Split.on && Split.cam2) {
       Split.cam2.updateMatrixWorld();
@@ -223,7 +254,7 @@ export function scopeView(game) {
       look(1,camera,camera.aspect,true);
       count=2;
     }
-    if (everything!==all || count!==live) { all=everything; live=count; dirty=true; }
+    if (all || count!==live) { all=false; live=count; dirty=true; }
     const under = !!window.Atlantis?.g?.visible;
     if (under!==sea) { sea=under; dirty=true; }
     if (!dirty) return;
@@ -414,9 +445,11 @@ export function scopeView(game) {
     report,
     before() {
       adoptFixed();
-      if (Split.on || VR.on) return;
-      const { camera } = game;
-      camera.updateMatrixWorld();
+      const { gulls } = game;
+      if (gulls) gulls.geometry = VR.on ? gulls.userData.far : gulls.userData.full;
+      if (Split.on) return;
+      game.camera.updateMatrixWorld();
+      const camera = VR.on ? headset() : game.camera;
       ridge.before(camera,hide);
       skipHerds(camera,false);
       skipDetails(camera);
@@ -428,6 +461,13 @@ export function scopeView(game) {
       }
     },
     after: restore,
+    // A headset's mirrors are drawn before its view, when what is behind
+    // you has already been put away. Bring it back for them.
+    reveal() {
+      const away=hidden.slice();
+      for (const o of away) o.visible=true;
+      return () => { for (const o of away) o.visible=false; };
+    },
     // The rear-view mirror shares the packed buffers, cut to nearby items.
     mirror(camera) {
       const counts=[];

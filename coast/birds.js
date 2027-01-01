@@ -1,4 +1,4 @@
-import { assemble, color, oval, lock } from './animal-models.js?v=22';
+import { assemble, color, oval, lock } from './animal-models.js?v=23';
 
 const ink=0x251936, white=0xfff5dd, gold=0xffa82e;
 
@@ -31,15 +31,17 @@ function wing(span,shoulder,tip,sweep=0) {
   return geo;
 }
 
-function gullBody() {
+// `far`: a third of the shapes' facets and no eyes, for a headset, which
+// draws every gull on the island to each eye.
+function gullBody(far) {
   const T=window.THREE;
   const parts=[
-    oval([0,.018,0],[.129,.122,.369],white,0,8),
-    oval([0,.089,.269],[.11,.109,.128],white,0,8),
-    color(new T.ConeGeometry(.053,.19,6).rotateX(Math.PI/2).translate(0,.07,.445),gold),
+    oval([0,.018,0],[.129,.122,.369],white,0,far?5:8),
+    oval([0,.089,.269],[.11,.109,.128],white,0,far?4:8),
+    color(new T.ConeGeometry(.053,.19,far?3:6).rotateX(Math.PI/2).translate(0,.07,.445),gold),
     lock([0,.025,-.221],[0,.1,-.54],.136,0xc8c5e5,white,[0,0,0],.29)
   ];
-  for(const s of [-1,1]) parts.push(oval([s*.089,.11,.318],[.022,.023,.022],ink,0,6));
+  if(!far) for(const s of [-1,1]) parts.push(oval([s*.089,.11,.318],[.022,.023,.022],ink,0,6));
   return assemble(parts);
 }
 
@@ -142,6 +144,9 @@ export function paintBirds(game,warm) {
     }
     flight.instanceColor.needsUpdate=bodies.instanceColor.needsUpdate=true;
     bodies.geometry=body;
+    bodies.userData.far=gullBody(true);
+    bodies.userData.full=body;
+    game.gulls=bodies;
     flight.geometry=wings;
     bodies.material=flight.material=feathers;
     warm.push(bodies);

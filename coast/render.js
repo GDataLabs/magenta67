@@ -127,12 +127,14 @@ export function tuneReflections(game, { HighSky }, view) {
     // The camera moves, but the main view just updated every world matrix.
     // VR takes its mirror shot first, so that path must update as usual.
     const auto = g.scene.matrixWorldAutoUpdate;
-    const whole = view.scope && !window.VR.on ? view.scope.mirror() : null;
+    const away = view.scope && window.VR.on ? view.scope.reveal() : null;
+    const whole = view.scope ? view.scope.mirror() : null;
     if (!window.VR.on) g.scene.matrixWorldAutoUpdate = false;
     try {
       shoot.call(this,g,wide);
     } finally {
       whole?.();
+      away?.();
       g.scene.matrixWorldAutoUpdate = auto;
       for (const model of models) model.mesh.geometry = model.previous;
       for (const o of hidden) o.visible = true;

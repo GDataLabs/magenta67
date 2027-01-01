@@ -1,4 +1,4 @@
-import { brush, lightGLSL } from './brush.js?v=22';
+import { brush, lightGLSL } from './brush.js?v=23';
 
 // Where the road meets the land. The engine lays one flat strip of dirt
 // under each road, cut dead straight on both sides. Lay it again as a band
