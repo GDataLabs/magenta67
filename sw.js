@@ -6,7 +6,7 @@
 //  - other sites (online play's server, anything else): left alone
 //  - api/ (v16.0, Build my car): network only, except finished cars (api/car/geo), kept in 'm67cars-1'
 //  - a new build = a new sw.js = a new cache; the previous one is kept (for a page still running it), older ones deleted
-const BUILD = '9c21318912-e9999a35';
+const BUILD = 'bdf35d098a-103490fa';
 const CACHE = 'm67-' + BUILD;
 const CARS = 'm67cars-1'; // (players' own cars: not tied to a build, so a new version of the game keeps them)
 const PRECACHE = [
@@ -180,7 +180,7 @@ const PRECACHE = [
  "coast/wildlife.js?v=24",
  "coast/wordmark.svg",
  "favicon.png",
- "game.js?v=9c21318912",
+ "game.js?v=bdf35d098a",
  "icon-192.png",
  "icon-512.png",
  "icon-maskable-512.png",
@@ -282,7 +282,7 @@ const CORE = [
  "coast/wildlife.js?v=24",
  "coast/wordmark.svg",
  "favicon.png",
- "game.js?v=9c21318912",
+ "game.js?v=bdf35d098a",
  "icon-192.png",
  "icon-512.png",
  "icon-maskable-512.png",
