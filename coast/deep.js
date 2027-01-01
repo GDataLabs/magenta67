@@ -1,5 +1,5 @@
-import { assemble, color, oval } from './animal-models.js?v=23';
-import { brush, lightGLSL } from './brush.js?v=23';
+import { assemble, color, oval } from './animal-models.js?v=24';
+import { brush, lightGLSL } from './brush.js?v=24';
 
 // Atlantis, painted. The engine places every coral, crystal and ribbon of
 // kelp, moves the water and keeps the collisions. This file replaces the

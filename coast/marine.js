@@ -1,5 +1,5 @@
-import { assemble, color, lock, oval } from './animal-models.js?v=23';
-import { brush, lightGLSL } from './brush.js?v=23';
+import { assemble, color, lock, oval } from './animal-models.js?v=24';
+import { brush, lightGLSL } from './brush.js?v=24';
 
 const ink=0x171739, foam=0xfff3cf, turquoise=0x2abab7, signs=[-1,1];
 
